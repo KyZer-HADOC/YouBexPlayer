@@ -53,6 +53,9 @@ jobs:
           if ($audioOutputs.Count -lt 1) {
             throw "VLC native audio output plugins are missing."
           }
+          if (-not (Test-Path -LiteralPath (Join-Path (Join-Path $plugins "audio_output") "libadummy_plugin.dll"))) {
+            throw "VLC dummy native audio output plugin is missing; CI playback test cannot run."
+          }
           $goom = Get-ChildItem -LiteralPath $plugins -Recurse -Filter "libgoom_plugin.dll" | Select-Object -First 1
           if (-not $goom) {
             throw "VLC GOOM visualization plugin is missing."
@@ -65,31 +68,91 @@ jobs:
           Write-Host "GOOM visualizer: $($goom.FullName)"
           Write-Host "Full VLC plugin count: $pluginCount"
 
-      - name: Smoke-test app startup and bundled VLC
+      - name: Smoke-test VLC audio playback and GOOM visualizer
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $log = Join-Path $env:LOCALAPPDATA "YouBexPlayer\startup.log"
           if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log -Force }
-          $publishPath = (Resolve-Path "publish").Path
-          $process = Start-Process -FilePath (Join-Path $publishPath "YouBexPlayer.exe") -WorkingDirectory $publishPath -PassThru
+
+          # Build a short stereo PCM WAV fixture for an end-to-end VLC test.
+          $wavPath = Join-Path $env:RUNNER_TEMP "youbeX-smoke-test.wav"
+          $sampleRate = 44100
+          $seconds = 5
+          $frames = $sampleRate * $seconds
+          $dataBytes = $frames * 4
+          $stream = [System.IO.File]::Create($wavPath)
+          $writer = [System.IO.BinaryWriter]::new($stream)
           try {
-            Start-Sleep -Seconds 8
-            $process.Refresh()
-            if ($process.HasExited) { throw "YouBexPlayer exited with code $($process.ExitCode)." }
-            if (-not (Test-Path -LiteralPath $log)) { throw "No startup log was created." }
-            $logText = Get-Content -LiteralPath $log -Raw
+            $writer.Write([System.Text.Encoding]::ASCII.GetBytes("RIFF"))
+            $writer.Write([int](36 + $dataBytes))
+            $writer.Write([System.Text.Encoding]::ASCII.GetBytes("WAVE"))
+            $writer.Write([System.Text.Encoding]::ASCII.GetBytes("fmt "))
+            $writer.Write([int]16)
+            $writer.Write([short]1)
+            $writer.Write([short]2)
+            $writer.Write([int]$sampleRate)
+            $writer.Write([int]($sampleRate * 4))
+            $writer.Write([short]4)
+            $writer.Write([short]16)
+            $writer.Write([System.Text.Encoding]::ASCII.GetBytes("data"))
+            $writer.Write([int]$dataBytes)
+            for ($i = 0; $i -lt $frames; $i++) {
+              $sample = [int]([Math]::Sin(2 * [Math]::PI * 440 * $i / $sampleRate) * 9000)
+              $writer.Write([short]$sample)
+              $writer.Write([short]$sample)
+            }
+          }
+          finally {
+            $writer.Dispose()
+          }
+
+          $publishPath = (Resolve-Path "publish").Path
+          $appPath = Join-Path $publishPath "YouBexPlayer.exe"
+          # Dummy is still VLC's native audio output module; it lets CI test
+          # decoding and GOOM without relying on a physical sound card.
+          $env:YOUBEX_VLC_TEST_AOUT = "dummy"
+          $process = Start-Process -FilePath $appPath -WorkingDirectory $publishPath -ArgumentList ('"' + $wavPath + '"') -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(15)
+            $logText = ""
+            do {
+              Start-Sleep -Milliseconds 250
+              if (Test-Path -LiteralPath $log) {
+                $logText = Get-Content -LiteralPath $log -Raw
+              }
+              if ($logText -match "VLC NATIVE AUDIO PLAYBACK STARTED" -and
+                  $logText -match "VLC VISUALIZER VIDEO OUTPUT ACTIVE") {
+                break
+              }
+              $process.Refresh()
+              if ($process.HasExited) {
+                throw "YouBexPlayer exited during playback test with code $($process.ExitCode)."
+              }
+            } while ((Get-Date) -lt $deadline)
+
             Write-Host $logText
-            if ($logText -match "FATAL STARTUP EXCEPTION|PLAYER INITIALIZATION FAILED") { throw "Startup failed. See diagnostic log above." }
-            if ($logText -notmatch "MAIN WINDOW READY\.") { throw "Main window did not reach its ready state." }
-            if ($logText -notmatch "VLC CORE INITIALIZED") { throw "Bundled VLC did not initialize." }
-            if ($logText -notmatch "VLC NATIVE AUDIO OUTPUT ENABLED") { throw "VLC native audio output was not enabled." }
-            if ($logText -notmatch "VLC GOOM VISUALIZER PLUGIN FOUND") { throw "VLC GOOM visualizer was not loaded." }
-            Write-Host "Full VLC startup smoke test passed."
+            if ($logText -match "FATAL STARTUP EXCEPTION|PLAYER INITIALIZATION FAILED|VLC COULD NOT PLAY") {
+              throw "The application reported a startup or playback failure."
+            }
+            if ($logText -notmatch "MAIN WINDOW READY\.") {
+              throw "The main window did not reach its ready state."
+            }
+            if ($logText -notmatch "VLC NATIVE AUDIO OUTPUT ENABLED") {
+              throw "VLC native audio output was not enabled."
+            }
+            if ($logText -notmatch "VLC NATIVE AUDIO PLAYBACK STARTED") {
+              throw "VLC did not start native audio playback from the WAV test file."
+            }
+            if ($logText -notmatch "VLC VISUALIZER VIDEO OUTPUT ACTIVE") {
+              throw "VLC GOOM did not create a video output for the visualizer."
+            }
+            Write-Host "VLC native playback and GOOM visualizer test passed."
           }
           finally {
             $process.Refresh()
             if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }
+            Remove-Item Env:\YOUBEX_VLC_TEST_AOUT -ErrorAction SilentlyContinue
           }
 
       - name: Upload build artifact
