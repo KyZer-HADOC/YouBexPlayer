@@ -9,6 +9,8 @@ on:
       - "scripts/**"
       - "icon.ico"
       - "tests/YouBexPlayer.Tests/**"
+      - "YouBexPlayer.iss"
+      - ".github/workflows/release.yml"
       - ".github/workflows/build-windows.yml"
   workflow_dispatch:
 

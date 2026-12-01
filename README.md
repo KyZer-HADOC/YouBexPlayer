@@ -18,7 +18,11 @@ YouBex Player is a standalone music-player project. It uses the VLC multimedia e
 - Keyboard shortcuts: Space, M, arrows, Ctrl+O, Ctrl+E, Ctrl+H and Ctrl+R
 - Supports MP3, FLAC, WAV, M4A, AAC, OGG, OPUS, WMA, AIFF, APE, MPC, ALAC and WV
 
-The app uses the VLC engine package directly. You do not need to launch the VLC desktop interface while YouBex Player is running.
+The app initializes Windows audio output only when the first song starts, so a missing default output device does not prevent the main window from opening. It also validates the bundled VLC library folder and writes startup diagnostics. The app uses the VLC engine package directly. You do not need to launch the VLC desktop interface while YouBex Player is running.
+
+## Windows shell integration
+
+The installer adds **Play with YouBex Player** to the MP3 right-click menu and passes the selected file to the player. Startup diagnostics are written to `%LOCALAPPDATA%\YouBexPlayer\startup.log`.
 
 ## Get a Windows build
 

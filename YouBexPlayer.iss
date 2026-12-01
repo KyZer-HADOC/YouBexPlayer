@@ -1,0 +1,55 @@
+#define MyAppName "YouBex Player"
+#define MyAppVersion "0.3.1"
+#define MyAppPublisher "KyZer_HADOC"
+#define MyAppExeName "YouBexPlayer.exe"
+
+[Setup]
+AppId={{BC780988-8EB0-4B3C-8A6E-1A0B02B65F8F}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+DefaultDirName={localappdata}\Programs\YouBex Player
+DefaultGroupName=YouBex Player
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64
+ArchitecturesInstallIn64BitMode=x64
+OutputDir=installer-output
+OutputBaseFilename=YouBexPlayer-Setup-v0.3.1
+SetupIconFile=icon.ico
+UninstallDisplayIcon={app}\YouBexPlayer.exe
+Compression=lzma2/ultra64
+SolidCompression=yes
+WizardStyle=modern
+CloseApplications=yes
+RestartApplications=no
+Uninstallable=yes
+ChangesAssociations=yes
+VersionInfoVersion=0.3.1.0
+VersionInfoCompany=KyZer_HADOC
+VersionInfoDescription=YouBex Player Windows Installer
+VersionInfoProductName=YouBex Player
+VersionInfoProductVersion=0.3.1
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
+
+[Files]
+Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{autoprograms}\YouBex Player"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
+Name: "{autodesktop}\YouBex Player"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
+
+[Registry]
+; Adds a non-default MP3 context-menu action for the current Windows user.
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.mp3\shell\YouBexPlayer"; ValueType: string; ValueName: "MUIVerb"; ValueData: "Play with YouBex Player"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.mp3\shell\YouBexPlayer"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\YouBexPlayer.exe"
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.mp3\shell\YouBexPlayer"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.mp3\shell\YouBexPlayer\command"; ValueType: string; ValueData: """{app}\YouBexPlayer.exe"" ""%1"""
+
+[Run]
+Filename: "{app}\{#MyAppExeName}"; Description: "Launch YouBex Player"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent

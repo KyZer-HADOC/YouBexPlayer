@@ -3,7 +3,7 @@ name: Publish YouBex Player Release
 on:
   push:
     branches:
-      - "release/v0.3.0"
+      - "release/v0.3.1"
 
 permissions:
   contents: write
@@ -33,26 +33,96 @@ jobs:
         shell: pwsh
         run: ./scripts/Trim-VlcAudioRuntime.ps1 -PublishDirectory publish -MaximumZipSizeMb 25
 
-      - name: Create release ZIP and enforce size limit
+
+      - name: Smoke-test published app and bundled VLC startup
         shell: pwsh
         run: |
-          $archive = "YouBexPlayer-v0.3.0-UltraLite-win-x64.zip"
+          $ErrorActionPreference = "Stop"
+          $log = Join-Path $env:LOCALAPPDATA "YouBexPlayer\startup.log"
+          if (Test-Path -LiteralPath $log) {
+            Remove-Item -LiteralPath $log -Force
+          }
+          $publishPath = (Resolve-Path "publish").Path
+          $appPath = Join-Path $publishPath "YouBexPlayer.exe"
+          $process = Start-Process -FilePath $appPath -WorkingDirectory $publishPath -PassThru
+          try {
+            Start-Sleep -Seconds 8
+            $process.Refresh()
+            if ($process.HasExited) {
+              throw "YouBexPlayer.exe exited during startup with code $($process.ExitCode)."
+            }
+            if (-not (Test-Path -LiteralPath $log)) {
+              throw "The app did not create its startup diagnostic log."
+            }
+            $logText = Get-Content -LiteralPath $log -Raw
+            Write-Host $logText
+            if ($logText -notmatch "VLC CORE INITIALIZED") {
+              throw "The main app process stayed open, but the bundled VLC engine did not initialize."
+            }
+            if ($logText -match "FATAL STARTUP EXCEPTION|PLAYER INITIALIZATION FAILED") {
+              throw "The application reported a startup failure. See the log above."
+            }
+            Write-Host "YouBex Player startup smoke test passed."
+          }
+          finally {
+            $process.Refresh()
+            if (-not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force
+            }
+          }
+
+      - name: Create portable release ZIP
+        shell: pwsh
+        run: |
+          $archive = "YouBexPlayer-v0.3.1-UltraLite-win-x64.zip"
           Compress-Archive -Path "publish/*" -DestinationPath $archive -CompressionLevel Optimal
           $bytes = (Get-Item -LiteralPath $archive).Length
           $mb = [math]::Round($bytes / 1MB, 2)
-          Write-Host "Release asset size: $mb MB"
+          Write-Host "Release ZIP size: $mb MB"
           if ($bytes -gt (25MB)) {
             throw "Release ZIP is above the 25 MB target."
           }
 
-      - name: Publish GitHub Release
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $compiler = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source
+          if (-not $compiler) {
+            $candidates = @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+            )
+            $compiler = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          }
+          if (-not $compiler) {
+            throw "Inno Setup compiler (ISCC.exe) was not found."
+          }
+          & $compiler /Qp "YouBexPlayer.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup failed with exit code $LASTEXITCODE."
+          }
+          $setup = "installer-output/YouBexPlayer-Setup-v0.3.1.exe"
+          if (-not (Test-Path -LiteralPath $setup)) {
+            throw "Expected installer was not created: $setup"
+          }
+          $bytes = (Get-Item -LiteralPath $setup).Length
+          Write-Host "Setup.exe size: $([math]::Round($bytes / 1MB, 2)) MB"
+
+      - name: Publish GitHub Release assets
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.0
-          name: YouBex Player v0.3.0 — UltraLite
+          tag_name: v0.3.1
+          name: YouBex Player v0.3.1 — UltraLite
           target_commitish: ${{ github.sha }}
-          body_path: release-notes/v0.3.0.md
-          files: YouBexPlayer-v0.3.0-UltraLite-win-x64.zip
+          body_path: release-notes/v0.3.1.md
+          files: |
+            YouBexPlayer-v0.3.1-UltraLite-win-x64.zip
+            installer-output/YouBexPlayer-Setup-v0.3.1.exe
+          overwrite_files: true
           make_latest: true
           fail_on_unmatched_files: true
         env:

@@ -54,17 +54,20 @@ public partial class MainWindow : Window
     {
         try
         {
+            App.WriteLog("MAIN WINDOW LOADED. Initializing bundled VLC audio engine.");
             InitializePlayer();
             _playerReady = true;
             StatusText.Text = "READY WHEN YOU ARE";
             _uiTimer.Start();
+            App.WriteLog("MAIN WINDOW READY.");
         }
         catch (Exception ex)
         {
+            App.WriteLog("PLAYER INITIALIZATION FAILED", ex);
             StatusText.Text = "PLAYER INITIALIZATION FAILED";
             MessageBox.Show(
-                "YouBex Player could not start the VLC audio engine.\n\n" +
-                ex.Message + "\n\nTry rebuilding the project and check the VLC runtime package.",
+                "YouBex Player opened, but its audio engine could not initialize.\n\n" +
+                ex.Message + "\n\nDiagnostic log:\n" + App.LogFilePath,
                 "YouBex Player",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
@@ -73,9 +76,25 @@ public partial class MainWindow : Window
 
     private void InitializePlayer()
     {
-        // The Windows LibVLC NuGet package supplies the native VLC 3.0.18 engine.
-        Core.Initialize();
-        _libVlc = new LibVLC("--quiet");
+        string vlcDirectory = Path.Combine(AppContext.BaseDirectory, "libvlc", "win-x64");
+        string pluginDirectory = Path.Combine(vlcDirectory, "plugins");
+        string libvlcPath = Path.Combine(vlcDirectory, "libvlc.dll");
+        string libvlccorePath = Path.Combine(vlcDirectory, "libvlccore.dll");
+
+        if (!File.Exists(libvlcPath))
+            throw new FileNotFoundException("The bundled VLC library is missing.", libvlcPath);
+
+        if (!File.Exists(libvlccorePath))
+            throw new FileNotFoundException("The bundled VLC core library is missing.", libvlccorePath);
+
+        if (!Directory.Exists(pluginDirectory))
+            throw new DirectoryNotFoundException("The bundled VLC audio plugins folder is missing: " + pluginDirectory);
+
+        // Load VLC from the exact folder shipped beside the application.
+        Core.Initialize(vlcDirectory);
+        App.WriteLog("VLC CORE INITIALIZED: " + vlcDirectory);
+
+        _libVlc = new LibVLC($"--plugin-path={pluginDirectory}", "--quiet");
         _mediaPlayer = new MediaPlayer(_libVlc);
 
         _audioBuffer = new BufferedWaveProvider(new WaveFormat(AudioSampleRate, 16, AudioChannels))
@@ -85,14 +104,9 @@ public partial class MainWindow : Window
             ReadFully = true
         };
 
-        _audioOutput = new WaveOutEvent
-        {
-            DesiredLatency = 100
-        };
-        _audioOutput.Init(_audioBuffer);
-
-        // libVLC sends decoded PCM to our callback. NAudio plays that PCM,
-        // while the same samples feed the real-time FFT visualizer.
+        // Do not open a Windows audio device during app startup. Some PCs can
+        // have no default output device yet; the main window should still open.
+        // The output device is created lazily when the first song is played.
         _mediaPlayer.SetAudioFormat("S16N", AudioSampleRate, AudioChannels);
         _mediaPlayer.SetAudioCallbacks(
             AudioPlay,
@@ -108,7 +122,7 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(new Action(PlayNext));
         };
 
-        _audioOutput.Play();
+        App.WriteLog("LIBVLC MEDIA PLAYER CREATED. Audio output will initialize on first playback.");
     }
 
     private void AudioPlay(IntPtr data, IntPtr samples, uint count, long pts)
@@ -154,6 +168,22 @@ public partial class MainWindow : Window
     private void AudioDrain(IntPtr data)
     {
         // NAudio drains its buffered PCM samples naturally.
+    }
+
+    public void OpenFilesFromShell(IEnumerable<string> filePaths)
+    {
+        string[] files = filePaths
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .ToArray();
+
+        if (files.Length == 0)
+            return;
+
+        // Wait until Window_Loaded has initialized the player before adding
+        // a file passed by the Windows Explorer context menu.
+        Dispatcher.BeginInvoke(
+            DispatcherPriority.ApplicationIdle,
+            new Action(() => AddTracks(files)));
     }
 
     private void OpenFiles_Click(object sender, RoutedEventArgs e)
@@ -225,6 +255,37 @@ public partial class MainWindow : Window
         }
     }
 
+    private void EnsureAudioOutput(int deviceNumber = -1)
+    {
+        if (_audioOutput is not null)
+        {
+            _audioOutput.Play();
+            return;
+        }
+
+        if (_audioBuffer is null)
+            throw new InvalidOperationException("The audio buffer is not ready.");
+
+        var output = new WaveOutEvent
+        {
+            DeviceNumber = deviceNumber,
+            DesiredLatency = 100
+        };
+
+        try
+        {
+            output.Init(_audioBuffer);
+            output.Play();
+            _audioOutput = output;
+            App.WriteLog("WINDOWS AUDIO OUTPUT INITIALIZED. Device index: " + deviceNumber);
+        }
+        catch
+        {
+            output.Dispose();
+            throw;
+        }
+    }
+
     private void PlayTrack(int index)
     {
         if (!_playerReady || _mediaPlayer is null || _libVlc is null)
@@ -246,11 +307,11 @@ public partial class MainWindow : Window
                 FromType.FromPath,
                 ":no-video");
 
+            // Create the Windows output device only when a song is actually played.
+            EnsureAudioOutput();
+
             if (!_mediaPlayer.Play(_currentMedia))
                 throw new InvalidOperationException("VLC could not start this audio file.");
-
-            // Ensure the output device is running when switching from a paused song.
-            _audioOutput?.Play();
 
             _currentTrackIndex = index;
             TrackList.SelectedIndex = index;
@@ -510,14 +571,22 @@ public partial class MainWindow : Window
 
         try { _audioOutput?.Stop(); } catch { }
         _audioOutput?.Dispose();
+        _audioOutput = null;
 
-        _audioOutput = new WaveOutEvent
+        try
         {
-            DeviceNumber = deviceNumber,
-            DesiredLatency = 100
-        };
-        _audioOutput.Init(_audioBuffer);
-        _audioOutput.Play();
+            EnsureAudioOutput(deviceNumber);
+        }
+        catch (Exception ex)
+        {
+            App.WriteLog("COULD NOT SWITCH AUDIO OUTPUT DEVICE", ex);
+            MessageBox.Show(
+                "YouBex Player could not open the selected audio output device.\n\n" +
+                ex.Message,
+                "YouBex Player",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
     }
 
     private void Shuffle_Click(object sender, RoutedEventArgs e)
