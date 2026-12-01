@@ -1,3 +1,4 @@
+using Xunit;
 using YouBexPlayer;
 
 namespace YouBexPlayer.Tests;
