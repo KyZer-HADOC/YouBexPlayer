@@ -45,7 +45,7 @@ dotnet publish .\src\YouBexPlayer\YouBexPlayer.csproj -c Release -r win-x64 --se
 - **VLC / libVLC** — multimedia engine by the VideoLAN community. This project uses the `VideoLAN.LibVLC.Windows` 3.0.18 package. libVLC is licensed under LGPL-2.1-or-later. [VideoLAN source](https://github.com/videolan/vlc) · [VideoLAN legal information](https://docs.videolan.me/vlc-user/en/support/faq/legalconcerns.html)
 - **LibVLCSharp** — .NET bindings for libVLC, by VideoLAN contributors. [Source](https://code.videolan.org/videolan/LibVLCSharp)
 - **NAudio** — .NET audio output library. [Source and licence](https://github.com/naudio/NAudio)
-- **Avee Player** — visual-design inspiration only. YouBex Player does not include Avee Player code, artwork, templates or other proprietary assets, and is not affiliated with or endorsed by Avee Player.
+- **Avee Player** — circular-visualizer design inspiration only. The YouBex application source does not reference or reuse files from the separate `Avee Player Installer/` folder in this repository, and does not copy Avee's player logic or visualizer templates. YouBex Player is not affiliated with or endorsed by Avee Player.
 
 YouBex Player is an independent project. “VLC” and “Avee Player” are referenced only to identify third-party software and design inspiration; this project is not an official product of either project.
 
