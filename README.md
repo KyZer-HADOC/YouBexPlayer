@@ -1,0 +1,54 @@
+# YouBex Player
+
+**A personal Windows music player — libVLC playback + an original circular audio visualizer.**
+
+YouBex Player is a standalone music-player project. It uses the VLC multimedia engine through **libVLC / LibVLCSharp** and renders its own circular spectrum from the decoded audio samples. The interface and visualizer are original YouBex work, inspired by the circular music-visualizer concept.
+
+## Current build
+
+- Windows x64 desktop app (WPF, .NET 8)
+- VLC/libVLC 3.0.18 native engine
+- Music-only playback (video files are intentionally filtered out)
+- Live 72-band FFT spectrum rendered as a circular ring
+- Add songs with the file picker or drag and drop
+- Queue, play/pause, previous/next, seek and volume
+- Supports common local audio formats such as MP3, FLAC, WAV, M4A, AAC, OGG, OPUS and WMA
+
+The app uses the VLC engine package directly. You do not need to launch the VLC desktop interface while YouBex Player is running.
+
+## Get a Windows build
+
+1. Open the repository's **Actions** tab.
+2. Open the latest successful **Build YouBex Player (Windows)** run.
+3. Download the `YouBexPlayer-win-x64` artifact.
+4. Extract the ZIP and run `YouBexPlayer.exe`.
+
+The build is self-contained for Windows x64. Keep the extracted folder together; the VLC engine and its plugins are required beside the app.
+
+## Build locally
+
+Install the .NET 8 SDK with the Windows desktop workload, then run PowerShell from the repository root:
+
+```powershell
+dotnet restore .\src\YouBexPlayer\YouBexPlayer.csproj
+dotnet run --project .\src\YouBexPlayer\YouBexPlayer.csproj
+```
+
+To publish a self-contained Windows x64 build:
+
+```powershell
+dotnet publish .\src\YouBexPlayer\YouBexPlayer.csproj -c Release -r win-x64 --self-contained true -o .\publish
+```
+
+## Credits and notices
+
+- **VLC / libVLC** — multimedia engine by the VideoLAN community. This project uses the `VideoLAN.LibVLC.Windows` 3.0.18 package. libVLC is licensed under LGPL-2.1-or-later. [VideoLAN source](https://github.com/videolan/vlc) · [VideoLAN legal information](https://docs.videolan.me/vlc-user/en/support/faq/legalconcerns.html)
+- **LibVLCSharp** — .NET bindings for libVLC, by VideoLAN contributors. [Source](https://code.videolan.org/videolan/LibVLCSharp)
+- **NAudio** — .NET audio output library. [Source and licence](https://github.com/naudio/NAudio)
+- **Avee Player** — visual-design inspiration only. YouBex Player does not include Avee Player code, artwork, templates or other proprietary assets, and is not affiliated with or endorsed by Avee Player.
+
+YouBex Player is an independent project. “VLC” and “Avee Player” are referenced only to identify third-party software and design inspiration; this project is not an official product of either project.
+
+## Licensing
+
+The YouBex source code is provided for personal use while the project is under development. Third-party components remain under their own licences. The VLC package can contain individual plugins with separate licence terms; review the included notices and applicable source obligations before sharing or redistributing a compiled build. This repository's credit notes are not a substitute for those licence texts.
