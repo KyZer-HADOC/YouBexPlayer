@@ -37,6 +37,14 @@ public static class PlaylistManager
         if (repeatMode == RepeatMode.Track && currentIndex >= 0 && currentIndex < count)
             return currentIndex;
 
+        if (currentIndex < 0 || currentIndex >= count)
+        {
+            if (shuffle && count > 1)
+                return (random ?? Random.Shared).Next(count);
+
+            return 0;
+        }
+
         if (shuffle && count > 1)
         {
             random ??= Random.Shared;
@@ -45,9 +53,6 @@ public static class PlaylistManager
                 next++;
             return next;
         }
-
-        if (currentIndex < 0)
-            return 0;
 
         int candidate = currentIndex + 1;
         if (candidate < count)
