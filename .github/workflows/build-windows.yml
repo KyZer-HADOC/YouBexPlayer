@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "src/YouBexPlayer/**"
+      - "tests/YouBexPlayer.Tests/**"
       - ".github/workflows/build-windows.yml"
   workflow_dispatch:
 
@@ -24,16 +25,19 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Restore dependencies
-        run: dotnet restore src/YouBexPlayer/YouBexPlayer.csproj
+      - name: Restore test project
+        run: dotnet restore tests/YouBexPlayer.Tests/YouBexPlayer.Tests.csproj
 
-      - name: Build portable Windows x64 app
-        run: dotnet publish src/YouBexPlayer/YouBexPlayer.csproj --configuration Release --runtime win-x64 --self-contained true --output publish
+      - name: Run playlist and audio-file tests
+        run: dotnet test tests/YouBexPlayer.Tests/YouBexPlayer.Tests.csproj --configuration Release --no-restore
+
+      - name: Publish small Windows x64 build
+        run: dotnet publish src/YouBexPlayer/YouBexPlayer.csproj --configuration Release --runtime win-x64 --self-contained false --output publish -p:DebugType=None -p:DebugSymbols=false -p:PublishReadyToRun=false
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: YouBexPlayer-win-x64
+          name: YouBexPlayer-win-x64-lite
           path: publish/
           if-no-files-found: error
           retention-days: 30
