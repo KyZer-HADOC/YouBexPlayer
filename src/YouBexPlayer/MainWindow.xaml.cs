@@ -1,9 +1,7 @@
 using LibVLCSharp.Shared;
 using Microsoft.Win32;
-using NAudio.Wave;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -12,16 +10,12 @@ namespace YouBexPlayer;
 
 public partial class MainWindow : Window
 {
-    private const int AudioSampleRate = 48000;
-    private const int AudioChannels = 2;
-
     private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".mp3", ".flac", ".wav", ".m4a", ".aac", ".ogg", ".opus",
         ".wma", ".aiff", ".aif", ".ape", ".mpc", ".alac", ".wv"
     };
 
-    private readonly AudioSpectrumAnalyzer _spectrum = new();
     private readonly DispatcherTimer _uiTimer = new()
     {
         Interval = TimeSpan.FromMilliseconds(33)
@@ -30,8 +24,6 @@ public partial class MainWindow : Window
     private LibVLC? _libVlc;
     private MediaPlayer? _mediaPlayer;
     private Media? _currentMedia;
-    private BufferedWaveProvider? _audioBuffer;
-    private WaveOutEvent? _audioOutput;
     private int _currentTrackIndex = -1;
     private bool _isSeeking;
     private bool _playerReady;
@@ -47,6 +39,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = this;
 
+        VisualizerView.Loaded += VisualizerView_Loaded;
         _uiTimer.Tick += UiTimer_Tick;
     }
 
@@ -80,94 +73,68 @@ public partial class MainWindow : Window
         string pluginDirectory = Path.Combine(vlcDirectory, "plugins");
         string libvlcPath = Path.Combine(vlcDirectory, "libvlc.dll");
         string libvlccorePath = Path.Combine(vlcDirectory, "libvlccore.dll");
+        string audioOutputDirectory = Path.Combine(pluginDirectory, "audio_output");
 
         if (!File.Exists(libvlcPath))
             throw new FileNotFoundException("The bundled VLC library is missing.", libvlcPath);
-
         if (!File.Exists(libvlccorePath))
             throw new FileNotFoundException("The bundled VLC core library is missing.", libvlccorePath);
-
         if (!Directory.Exists(pluginDirectory))
-            throw new DirectoryNotFoundException("The bundled VLC audio plugins folder is missing: " + pluginDirectory);
+            throw new DirectoryNotFoundException("The bundled VLC plugins folder is missing: " + pluginDirectory);
+        if (!Directory.Exists(audioOutputDirectory) ||
+            !Directory.EnumerateFiles(audioOutputDirectory, "*_plugin.dll").Any())
+        {
+            throw new FileNotFoundException(
+                "The full VLC audio-output plugins are missing. The full VLC runtime must be installed.",
+                audioOutputDirectory);
+        }
 
-        // Load VLC from the exact folder shipped beside the application.
+        string? goomPlugin = Directory
+            .EnumerateFiles(pluginDirectory, "libgoom_plugin.dll", SearchOption.AllDirectories)
+            .FirstOrDefault();
+        if (goomPlugin is null)
+        {
+            throw new FileNotFoundException(
+                "The VLC GOOM visualization plugin is missing. The full VLC plugin set is required.",
+                Path.Combine(pluginDirectory, "visualization", "libgoom_plugin.dll"));
+        }
+
         Core.Initialize(vlcDirectory);
         App.WriteLog("VLC CORE INITIALIZED: " + vlcDirectory);
 
-        _libVlc = new LibVLC($"--plugin-path={pluginDirectory}", "--quiet");
-        _mediaPlayer = new MediaPlayer(_libVlc);
+        // VLC owns decoding, audio output and visualization. Do not set
+        // libvlc_audio_set_callbacks: that disables VLC's native audio output.
+        _libVlc = new LibVLC(
+            $"--plugin-path={pluginDirectory}",
+            "--quiet",
+            "--no-video-title-show",
+            "--audio-visual=goom",
+            "--goom-width=900",
+            "--goom-height=520");
 
-        _audioBuffer = new BufferedWaveProvider(new WaveFormat(AudioSampleRate, 16, AudioChannels))
+        _mediaPlayer = new MediaPlayer(_libVlc)
         {
-            BufferDuration = TimeSpan.FromSeconds(3),
-            DiscardOnBufferOverflow = true,
-            ReadFully = true
+            Volume = (int)VolumeSlider.Value
         };
-
-        // Do not open a Windows audio device during app startup. Some PCs can
-        // have no default output device yet; the main window should still open.
-        // The output device is created lazily when the first song is played.
-        _mediaPlayer.SetAudioFormat("S16N", AudioSampleRate, AudioChannels);
-        _mediaPlayer.SetAudioCallbacks(
-            AudioPlay,
-            AudioPause,
-            AudioResume,
-            AudioFlush,
-            AudioDrain);
-
-        _mediaPlayer.Volume = (int)VolumeSlider.Value;
         _mediaPlayer.EndReached += (_, _) =>
-        {
-            // Never call libVLC again directly from its own native event thread.
             Dispatcher.BeginInvoke(new Action(PlayNext));
-        };
+        _mediaPlayer.Playing += (_, _) =>
+            App.WriteLog("VLC NATIVE AUDIO PLAYBACK STARTED.");
+        _mediaPlayer.EncounteredError += (_, _) =>
+            App.WriteLog("VLC REPORTED A MEDIA PLAYBACK ERROR.");
 
-        App.WriteLog("LIBVLC MEDIA PLAYER CREATED. Audio output will initialize on first playback.");
+        if (VisualizerView.IsLoaded)
+            VisualizerView.MediaPlayer = _mediaPlayer;
+
+        App.WriteLog("VLC NATIVE AUDIO OUTPUT ENABLED.");
+        App.WriteLog("VLC GOOM VISUALIZER PLUGIN FOUND: " + goomPlugin);
+        App.WriteLog("LIBVLC MEDIA PLAYER CREATED. VLC owns decoding and audio output.");
     }
 
-    private void AudioPlay(IntPtr data, IntPtr samples, uint count, long pts)
+    private void VisualizerView_Loaded(object sender, RoutedEventArgs e)
     {
-        if (_audioBuffer is null || samples == IntPtr.Zero)
-            return;
-
-        try
-        {
-            // libVLC's count is the number of samples per channel.
-            int byteCount = checked((int)count * AudioChannels * sizeof(short));
-            if (byteCount <= 0)
-                return;
-
-            var pcm = new byte[byteCount];
-            Marshal.Copy(samples, pcm, 0, byteCount);
-
-            _audioBuffer.AddSamples(pcm, 0, byteCount);
-            _spectrum.PushPcm(pcm, byteCount, AudioChannels);
-        }
-        catch
-        {
-            // Audio callbacks must not allow managed exceptions to cross into native VLC.
-        }
-    }
-
-    private void AudioPause(IntPtr data, long pts)
-    {
-        try { _audioOutput?.Pause(); } catch { }
-    }
-
-    private void AudioResume(IntPtr data, long pts)
-    {
-        try { _audioOutput?.Play(); } catch { }
-    }
-
-    private void AudioFlush(IntPtr data, long pts)
-    {
-        try { _audioBuffer?.ClearBuffer(); } catch { }
-        _spectrum.Reset();
-    }
-
-    private void AudioDrain(IntPtr data)
-    {
-        // NAudio drains its buffered PCM samples naturally.
+        if (_mediaPlayer is not null)
+            VisualizerView.MediaPlayer = _mediaPlayer;
     }
 
     public void OpenFilesFromShell(IEnumerable<string> filePaths)
@@ -255,60 +222,23 @@ public partial class MainWindow : Window
         }
     }
 
-    private void EnsureAudioOutput(int deviceNumber = -1)
-    {
-        if (_audioOutput is not null)
-        {
-            _audioOutput.Play();
-            return;
-        }
-
-        if (_audioBuffer is null)
-            throw new InvalidOperationException("The audio buffer is not ready.");
-
-        var output = new WaveOutEvent
-        {
-            DeviceNumber = deviceNumber,
-            DesiredLatency = 100
-        };
-
-        try
-        {
-            output.Init(_audioBuffer);
-            output.Play();
-            _audioOutput = output;
-            App.WriteLog("WINDOWS AUDIO OUTPUT INITIALIZED. Device index: " + deviceNumber);
-        }
-        catch
-        {
-            output.Dispose();
-            throw;
-        }
-    }
-
     private void PlayTrack(int index)
     {
         if (!_playerReady || _mediaPlayer is null || _libVlc is null)
             return;
-
         if (index < 0 || index >= Tracks.Count)
             return;
 
         try
         {
             _mediaPlayer.Stop();
-            _audioBuffer?.ClearBuffer();
-            _spectrum.Reset();
-
             _currentMedia?.Dispose();
-            _currentMedia = new Media(
-                _libVlc,
-                Tracks[index].Path,
-                FromType.FromPath,
-                ":no-video");
 
-            // Create the Windows output device only when a song is actually played.
-            EnsureAudioOutput();
+            // VLC's GOOM output is a native visualization video stream.
+            // Do not pass :no-video or replace VLC audio with decoded callbacks.
+            _currentMedia = new Media(_libVlc, Tracks[index].Path, FromType.FromPath);
+            _currentMedia.AddOption(":audio-visual=goom");
+            _currentMedia.AddOption(":no-video-title-show");
 
             if (!_mediaPlayer.Play(_currentMedia))
                 throw new InvalidOperationException("VLC could not start this audio file.");
@@ -316,16 +246,17 @@ public partial class MainWindow : Window
             _currentTrackIndex = index;
             TrackList.SelectedIndex = index;
             TrackList.ScrollIntoView(Tracks[index]);
-
             CurrentTitleText.Text = Tracks[index].Title;
             CurrentDetailText.Text = Tracks[index].Detail;
             MiniTitleText.Text = Tracks[index].Title;
             StatusText.Text = "PLAYING FROM YOUR LIBRARY";
             PlayPauseButton.Content = "Ⅱ";
+            App.WriteLog("PLAY REQUESTED: " + Tracks[index].Path);
         }
         catch (Exception ex)
         {
             StatusText.Text = "COULD NOT PLAY THIS SONG";
+            App.WriteLog("VLC COULD NOT PLAY: " + Tracks[index].Path, ex);
             MessageBox.Show(
                 $"Unable to play this song.\n\n{ex.Message}",
                 "YouBex Player",
@@ -406,7 +337,6 @@ public partial class MainWindow : Window
             return;
 
         bool playing = _mediaPlayer.IsPlaying;
-        Visualizer.UpdateSpectrum(_spectrum.GetLevels(), playing);
 
         long length = Math.Max(0, _mediaPlayer.Length);
         long position = Math.Max(0, _mediaPlayer.Time);
@@ -480,7 +410,6 @@ public partial class MainWindow : Window
             _mediaPlayer?.Stop();
             _currentMedia?.Dispose();
             _currentMedia = null;
-            _audioBuffer?.ClearBuffer();
             Tracks.Clear();
 
             foreach (TrackItem track in loaded)
@@ -532,8 +461,6 @@ public partial class MainWindow : Window
         _mediaPlayer?.Stop();
         _currentMedia?.Dispose();
         _currentMedia = null;
-        _audioBuffer?.ClearBuffer();
-        _spectrum.Reset();
         Tracks.Clear();
         _currentTrackIndex = -1;
         QueueCountText.Text = "0 TRACKS";
@@ -542,7 +469,6 @@ public partial class MainWindow : Window
         MiniTitleText.Text = "Nothing playing";
         PlayPauseButton.Content = "▶";
         StatusText.Text = "QUEUE CLEARED";
-        Visualizer.UpdateSpectrum(new float[72], false);
     }
 
     private void AudioSettings_Click(object sender, RoutedEventArgs e)
@@ -560,38 +486,12 @@ public partial class MainWindow : Window
             {
                 _equalizer = equalizer;
                 _mediaPlayer.SetEqualizer(equalizer);
-            },
-            SetOutputDevice)
+            })
         {
             Owner = this
         };
 
         settings.ShowDialog();
-    }
-
-    private void SetOutputDevice(int deviceNumber)
-    {
-        if (_audioBuffer is null)
-            return;
-
-        try { _audioOutput?.Stop(); } catch { }
-        _audioOutput?.Dispose();
-        _audioOutput = null;
-
-        try
-        {
-            EnsureAudioOutput(deviceNumber);
-        }
-        catch (Exception ex)
-        {
-            App.WriteLog("COULD NOT SWITCH AUDIO OUTPUT DEVICE", ex);
-            MessageBox.Show(
-                "YouBex Player could not open the selected audio output device.\n\n" +
-                ex.Message,
-                "YouBex Player",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-        }
     }
 
     private void Shuffle_Click(object sender, RoutedEventArgs e)
@@ -704,11 +604,12 @@ public partial class MainWindow : Window
         _uiTimer.Stop();
 
         try { _mediaPlayer?.Stop(); } catch { }
-        try { _audioOutput?.Stop(); } catch { }
+
+        VisualizerView.MediaPlayer = null;
+        VisualizerView.Dispose();
 
         _mediaPlayer?.Dispose();
         _currentMedia?.Dispose();
         _libVlc?.Dispose();
-        _audioOutput?.Dispose();
     }
 }
