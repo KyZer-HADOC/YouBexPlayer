@@ -56,11 +56,14 @@ jobs:
             }
             $logText = Get-Content -LiteralPath $log -Raw
             Write-Host $logText
-            if ($logText -notmatch "VLC CORE INITIALIZED") {
-              throw "The main app process stayed open, but the bundled VLC engine did not initialize."
-            }
             if ($logText -match "FATAL STARTUP EXCEPTION|PLAYER INITIALIZATION FAILED") {
               throw "The application reported a startup failure. See the log above."
+            }
+            if ($logText -notmatch "MAIN WINDOW READY\.") {
+              throw "The main window did not reach its ready state."
+            }
+            if ($logText -notmatch "VLC CORE INITIALIZED") {
+              throw "The bundled VLC engine did not initialize. See the log above."
             }
             Write-Host "YouBex Player startup smoke test passed."
           }
