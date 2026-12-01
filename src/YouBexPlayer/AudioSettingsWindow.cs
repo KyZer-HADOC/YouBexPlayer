@@ -1,23 +1,21 @@
 using LibVLCSharp.Shared;
 using VlcMediaPlayer = LibVLCSharp.Shared.MediaPlayer;
-using NAudio.Wave;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using LibVLCSharp.Shared.Structures;
 
 namespace YouBexPlayer;
 
 /// <summary>
-/// Music-only controls backed by libVLC: its built-in equalizer, audio-track
-/// selection, channel modes and playback rate. Output-device selection uses
-/// the WaveOut endpoint that receives libVLC's decoded PCM callback.
+/// Audio controls backed entirely by libVLC: its native equalizer,
+/// audio-track selection, channel modes, playback rate and output devices.
 /// </summary>
 public sealed class AudioSettingsWindow : Window
 {
     private readonly VlcMediaPlayer _player;
     private readonly Action<Equalizer> _applyEqualizer;
-    private readonly Action<int> _selectOutputDevice;
     private readonly StackPanel _root = new();
     private readonly List<Slider> _bandSliders = new();
     private Equalizer _equalizer;
@@ -28,12 +26,10 @@ public sealed class AudioSettingsWindow : Window
     public AudioSettingsWindow(
         VlcMediaPlayer player,
         Equalizer? currentEqualizer,
-        Action<Equalizer> applyEqualizer,
-        Action<int> selectOutputDevice)
+        Action<Equalizer> applyEqualizer)
     {
         _player = player ?? throw new ArgumentNullException(nameof(player));
         _applyEqualizer = applyEqualizer;
-        _selectOutputDevice = selectOutputDevice;
         _equalizer = currentEqualizer ?? new Equalizer();
 
         Title = "YouBex Player — Audio";
@@ -148,35 +144,71 @@ public sealed class AudioSettingsWindow : Window
                 _player.SetRate(rate);
         }, $"{_player.Rate.ToString("0.##", CultureInfo.InvariantCulture)}×");
 
-        AddSectionTitle("AUDIO DEVICE");
-        var outputDevices = new List<ComboBoxItem>
-        {
-            new() { Content = "Windows default device", Tag = -1 }
-        };
+        AddSectionTitle("VLC AUDIO DEVICE");
 
-        for (int i = 0; i < WaveOut.DeviceCount; i++)
+        AudioOutputDevice[] outputDevices;
+        try
         {
-            string deviceName;
-            try { deviceName = WaveOut.GetCapabilities(i).ProductName; }
-            catch { deviceName = $"Audio device {i + 1}"; }
+            outputDevices = _player.AudioOutputDeviceEnum;
+        }
+        catch
+        {
+            outputDevices = Array.Empty<AudioOutputDevice>();
+        }
 
-            outputDevices.Add(new ComboBoxItem
+        if (outputDevices.Length > 0)
+        {
+            string? currentDevice = _player.OutputDevice;
+            var deviceItems = outputDevices.Select(device => new ComboBoxItem
             {
-                Content = deviceName,
-                Tag = i
+                Content = device.Description,
+                Tag = device.DeviceIdentifier
+            }).ToList();
+
+            string? selectedDeviceName = outputDevices
+                .Where(device => string.Equals(
+                    device.DeviceIdentifier,
+                    currentDevice,
+                    StringComparison.OrdinalIgnoreCase))
+                .Select(device => device.Description)
+                .FirstOrDefault();
+
+            AddComboRow("OUTPUT DEVICE", deviceItems, selected =>
+            {
+                if (selected?.Tag is string deviceId &&
+                    !string.IsNullOrWhiteSpace(deviceId))
+                {
+                    try
+                    {
+                        _player.SetOutputDevice(deviceId);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            "VLC could not switch to this audio device.\n\n" + ex.Message,
+                            "YouBex Player",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Warning);
+                    }
+                }
+            }, selectedDeviceName);
+        }
+        else
+        {
+            _root.Children.Add(new TextBlock
+            {
+                Text = "VLC is managing the Windows default audio device. " +
+                       "The active VLC audio backend does not expose a device list.",
+                Foreground = Brush("#71839D"),
+                FontSize = 10,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 8)
             });
         }
 
-        AddComboRow("OUTPUT DEVICE", outputDevices, selected =>
-        {
-            if (selected?.Tag is int deviceNumber)
-                _selectOutputDevice(deviceNumber);
-        }, "Windows default device");
-
         var notice = new TextBlock
         {
-            Text = "Equalizer, track, channel and playback-speed controls use libVLC. " +
-                   "Output selection switches the Windows audio endpoint used by the player.",
+            Text = "VLC handles audio decoding, output, volume, equalizer, tracks, channels and playback speed.",
             Foreground = Brush("#71839D"),
             FontSize = 10,
             TextWrapping = TextWrapping.Wrap,
