@@ -37,10 +37,10 @@ dotnet restore .\src\YouBexPlayer\YouBexPlayer.csproj
 dotnet run --project .\src\YouBexPlayer\YouBexPlayer.csproj
 ```
 
-To publish a self-contained Windows x64 build:
+To publish the lightweight framework-dependent Windows x64 build used by CI (requires the .NET 8 Desktop Runtime x64):
 
 ```powershell
-dotnet publish .\src\YouBexPlayer\YouBexPlayer.csproj -c Release -r win-x64 --self-contained true -o .\publish
+dotnet publish .\src\YouBexPlayer\YouBexPlayer.csproj -c Release -r win-x64 --self-contained false -o .\publish
 ```
 
 ## Credits and notices
