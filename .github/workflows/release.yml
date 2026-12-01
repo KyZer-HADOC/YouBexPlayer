@@ -1,9 +1,9 @@
-name: Publish YouBex Player Release
+name: Publish YouBex Player Full VLC Release
 
 on:
   push:
     branches:
-      - "release/v0.3.1"
+      - "release/v0.4.0"
 
 permissions:
   contents: write
@@ -29,10 +29,26 @@ jobs:
       - name: Publish Windows x64 application
         run: dotnet publish src/YouBexPlayer/YouBexPlayer.csproj --configuration Release --runtime win-x64 --self-contained false --output publish -p:DebugType=None -p:DebugSymbols=false -p:PublishReadyToRun=false
 
-      - name: Trim VLC runtime to music-only x64 components
+      - name: Verify complete VLC plugin set
         shell: pwsh
-        run: ./scripts/Trim-VlcAudioRuntime.ps1 -PublishDirectory publish -MaximumZipSizeMb 25
-
+        run: |
+          $ErrorActionPreference = "Stop"
+          $vlcRoot = "publish/libvlc/win-x64"
+          $plugins = Join-Path $vlcRoot "plugins"
+          foreach ($name in @("libvlc.dll", "libvlccore.dll")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $vlcRoot $name))) {
+              throw "Required VLC runtime file is missing: $name"
+            }
+          }
+          $audioOutputs = Get-ChildItem -LiteralPath (Join-Path $plugins "audio_output") -Filter "*_plugin.dll"
+          if ($audioOutputs.Count -lt 1) { throw "VLC audio output plugins are missing." }
+          $goom = Get-ChildItem -LiteralPath $plugins -Recurse -Filter "libgoom_plugin.dll" | Select-Object -First 1
+          if (-not $goom) { throw "VLC GOOM visualizer plugin is missing." }
+          $pluginCount = (Get-ChildItem -LiteralPath $plugins -Recurse -Filter "*_plugin.dll").Count
+          if ($pluginCount -lt 40) { throw "Full VLC plugin set appears incomplete ($pluginCount plugins)." }
+          Write-Host "Native VLC audio outputs: $($audioOutputs.Count)"
+          Write-Host "VLC GOOM: $($goom.FullName)"
+          Write-Host "Full VLC plugins: $pluginCount"
 
       - name: Smoke-test published app and bundled VLC startup
         shell: pwsh
@@ -65,7 +81,13 @@ jobs:
             if ($logText -notmatch "VLC CORE INITIALIZED") {
               throw "The bundled VLC engine did not initialize. See the log above."
             }
-            Write-Host "YouBex Player startup smoke test passed."
+            if ($logText -notmatch "VLC NATIVE AUDIO OUTPUT ENABLED") {
+              throw "VLC native audio output was not enabled. See the log above."
+            }
+            if ($logText -notmatch "VLC GOOM VISUALIZER PLUGIN FOUND") {
+              throw "VLC GOOM visualizer was not loaded. See the log above."
+            }
+            Write-Host "YouBex Player full VLC startup smoke test passed."
           }
           finally {
             $process.Refresh()
@@ -74,17 +96,14 @@ jobs:
             }
           }
 
-      - name: Create portable release ZIP
+      - name: Create full VLC release ZIP
         shell: pwsh
         run: |
-          $archive = "YouBexPlayer-v0.3.1-UltraLite-win-x64.zip"
+          $archive = "YouBexPlayer-v0.4.0-Full-VLC-win-x64.zip"
           Compress-Archive -Path "publish/*" -DestinationPath $archive -CompressionLevel Optimal
           $bytes = (Get-Item -LiteralPath $archive).Length
           $mb = [math]::Round($bytes / 1MB, 2)
-          Write-Host "Release ZIP size: $mb MB"
-          if ($bytes -gt (25MB)) {
-            throw "Release ZIP is above the 25 MB target."
-          }
+          Write-Host "Full VLC release ZIP size: $mb MB"
 
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
@@ -108,7 +127,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup failed with exit code $LASTEXITCODE."
           }
-          $setup = "installer-output/YouBexPlayer-Setup-v0.3.1.exe"
+          $setup = "installer-output/YouBexPlayer-Setup-v0.4.0.exe"
           if (-not (Test-Path -LiteralPath $setup)) {
             throw "Expected installer was not created: $setup"
           }
@@ -118,13 +137,13 @@ jobs:
       - name: Publish GitHub Release assets
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.1
-          name: YouBex Player v0.3.1 — UltraLite
+          tag_name: v0.4.0
+          name: YouBex Player v0.4.0 — Full VLC
           target_commitish: ${{ github.sha }}
-          body_path: release-notes/v0.3.1.md
+          body_path: release-notes/v0.4.0.md
           files: |
-            YouBexPlayer-v0.3.1-UltraLite-win-x64.zip
-            installer-output/YouBexPlayer-Setup-v0.3.1.exe
+            YouBexPlayer-v0.4.0-Full-VLC-win-x64.zip
+            installer-output/YouBexPlayer-Setup-v0.4.0.exe
           overwrite_files: true
           make_latest: true
           fail_on_unmatched_files: true
