@@ -18,7 +18,7 @@ public partial class MainWindow : Window
     private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".mp3", ".flac", ".wav", ".m4a", ".aac", ".ogg", ".opus",
-        ".wma", ".aiff", ".aif", ".ape", ".mpc"
+        ".wma", ".aiff", ".aif", ".ape", ".mpc", ".alac", ".wv"
     };
 
     private readonly AudioSpectrumAnalyzer _spectrum = new();
@@ -163,7 +163,7 @@ public partial class MainWindow : Window
             Title = "Add songs to YouBex Player",
             Multiselect = true,
             CheckFileExists = true,
-            Filter = "Music files|*.mp3;*.flac;*.wav;*.m4a;*.aac;*.ogg;*.opus;*.wma;*.aiff;*.aif;*.ape;*.mpc|All files|*.*"
+            Filter = "Music files|*.mp3;*.flac;*.wav;*.m4a;*.aac;*.ogg;*.opus;*.wma;*.aiff;*.aif;*.ape;*.mpc;*.alac;*.wv|All files|*.*"
         };
 
         if (dialog.ShowDialog(this) == true)

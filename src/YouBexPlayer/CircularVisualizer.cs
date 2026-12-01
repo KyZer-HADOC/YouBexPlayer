@@ -46,12 +46,12 @@ public sealed class CircularVisualizer : FrameworkElement
             RadiusX = 0.5,
             RadiusY = 0.5
         };
-        halo.GradientStops.Add(new GradientStop(Color.FromArgb(38, 62, 186, 255), 0.36));
-        halo.GradientStops.Add(new GradientStop(Color.FromArgb(20, 126, 88, 255), 0.70));
-        halo.GradientStops.Add(new GradientStop(Color.FromArgb(0, 8, 12, 22), 1.0));
+        halo.GradientStops.Add(new GradientStop(Color.FromArgb(38, 255, 55, 103), 0.36));
+        halo.GradientStops.Add(new GradientStop(Color.FromArgb(20, 205, 65, 235), 0.70));
+        halo.GradientStops.Add(new GradientStop(Color.FromArgb(0, 8, 4, 16), 1.0));
         dc.DrawEllipse(halo, null, center, outerRadius + (22 * scale), outerRadius + (22 * scale));
 
-        var dimRing = new Pen(new SolidColorBrush(Color.FromArgb(45, 138, 163, 207)), 1.0 * scale);
+        var dimRing = new Pen(new SolidColorBrush(Color.FromArgb(58, 234, 95, 192)), 1.0 * scale);
         dc.DrawEllipse(null, dimRing, center, outerRadius, outerRadius);
         dc.DrawEllipse(null, dimRing, center, innerBarRadius - (12 * scale), innerBarRadius - (12 * scale));
 
@@ -76,10 +76,10 @@ public sealed class CircularVisualizer : FrameworkElement
                 center.X + Math.Cos(angle) * endRadius,
                 center.Y + Math.Sin(angle) * endRadius);
 
-            Color color = Blend(
-                Color.FromRgb(81, 225, 247),
-                Color.FromRgb(165, 109, 255),
-                (double)i / (BarCount - 1));
+            double hue = (double)i / (BarCount - 1);
+            Color color = hue < 0.5d
+                ? Blend(Color.FromRgb(255, 62, 103), Color.FromRgb(246, 73, 190), hue * 2d)
+                : Blend(Color.FromRgb(246, 73, 190), Color.FromRgb(145, 88, 255), (hue - 0.5d) * 2d);
 
             byte alpha = (byte)(170 + (level * 85));
             var pen = new Pen(new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B)), 2.8d * scale)
@@ -93,16 +93,16 @@ public sealed class CircularVisualizer : FrameworkElement
 
         // The centre is a custom YouBex vinyl-style disc.
         var discBrush = new LinearGradientBrush(
-            Color.FromRgb(31, 42, 64),
-            Color.FromRgb(10, 15, 25),
+            Color.FromRgb(74, 18, 52),
+            Color.FromRgb(13, 7, 22),
             45d);
-        var discBorder = new Pen(new SolidColorBrush(Color.FromArgb(170, 103, 223, 245)), 1.4d * scale);
+        var discBorder = new Pen(new SolidColorBrush(Color.FromArgb(190, 255, 87, 184)), 1.4d * scale);
         dc.DrawEllipse(discBrush, discBorder, center, 104d * scale, 104d * scale);
 
         var innerDisc = new RadialGradientBrush(
-            Color.FromRgb(33, 53, 83),
-            Color.FromRgb(11, 16, 27));
-        dc.DrawEllipse(innerDisc, new Pen(new SolidColorBrush(Color.FromArgb(80, 145, 174, 220)), 1d * scale),
+            Color.FromRgb(82, 25, 77),
+            Color.FromRgb(17, 8, 28));
+        dc.DrawEllipse(innerDisc, new Pen(new SolidColorBrush(Color.FromArgb(90, 238, 105, 201)), 1d * scale),
             center, 82d * scale, 82d * scale);
 
         // Thin rotating groove details make the centre resemble a record.
@@ -110,7 +110,7 @@ public sealed class CircularVisualizer : FrameworkElement
         {
             double radius = (57d + groove * 9d) * scale;
             dc.DrawEllipse(null,
-                new Pen(new SolidColorBrush(Color.FromArgb(28, 189, 213, 245)), 0.8d * scale),
+                new Pen(new SolidColorBrush(Color.FromArgb(30, 255, 110, 196)), 0.8d * scale),
                 center, radius, radius);
         }
 
@@ -118,7 +118,7 @@ public sealed class CircularVisualizer : FrameworkElement
             new SolidColorBrush(Color.FromRgb(238, 248, 255)));
         DrawCenteredText(dc, "YOUBEX", new Point(center.X, center.Y + (43d * scale)),
             9.5d * scale, FontWeights.SemiBold,
-            new SolidColorBrush(Color.FromRgb(112, 219, 242)));
+            new SolidColorBrush(Color.FromRgb(255, 115, 198)));
     }
 
     private void DrawCenteredText(DrawingContext dc, string value, Point center,

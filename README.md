@@ -11,8 +11,11 @@ YouBex Player is a standalone music-player project. It uses the VLC multimedia e
 - Music-only playback (video files are intentionally filtered out)
 - Live 72-band FFT spectrum rendered as a circular ring
 - Add songs with the file picker or drag and drop
-- Queue, play/pause, previous/next, seek and volume
-- Supports common local audio formats such as MP3, FLAC, WAV, M4A, AAC, OGG, OPUS and WMA
+- Queue, play/pause, previous/next, seek, volume and mute
+- M3U playlist open/save, shuffle, repeat playlist and repeat track
+- libVLC equalizer presets and bands, audio-track/channel selection, playback speed and output-device selection
+- Keyboard shortcuts: Space, M, arrows, Ctrl+O, Ctrl+E, Ctrl+H and Ctrl+R
+- Supports MP3, FLAC, WAV, M4A, AAC, OGG, OPUS, WMA, AIFF, APE, MPC, ALAC and WV
 
 The app uses the VLC engine package directly. You do not need to launch the VLC desktop interface while YouBex Player is running.
 
@@ -20,10 +23,10 @@ The app uses the VLC engine package directly. You do not need to launch the VLC 
 
 1. Open the repository's **Actions** tab.
 2. Open the latest successful **Build YouBex Player (Windows)** run.
-3. Download the `YouBexPlayer-win-x64` artifact.
+3. Download the `YouBexPlayer-win-x64-lite` artifact.
 4. Extract the ZIP and run `YouBexPlayer.exe`.
 
-The build is self-contained for Windows x64. Keep the extracted folder together; the VLC engine and its plugins are required beside the app.
+This lightweight build uses the installed **.NET 8 Desktop Runtime (x64)**. Keep the extracted folder together because the VLC engine and its plugins ship beside the app. The EXE uses the transparent multi-resolution `icon.ico` at the repository root.
 
 ## Build locally
 
