@@ -245,6 +245,9 @@ public partial class MainWindow : Window
             if (!_mediaPlayer.Play(_currentMedia))
                 throw new InvalidOperationException("VLC could not start this audio file.");
 
+            // Ensure the output device is running when switching from a paused song.
+            _audioOutput?.Play();
+
             _currentTrackIndex = index;
             TrackList.SelectedIndex = index;
             TrackList.ScrollIntoView(Tracks[index]);
