@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private int _currentTrackIndex = -1;
     private bool _isSeeking;
     private bool _playerReady;
+    private bool _voutLogged;
     private bool _shuffleEnabled;
     private bool _isMuted;
     private RepeatMode _repeatMode = RepeatMode.Off;
@@ -104,13 +105,28 @@ public partial class MainWindow : Window
 
         // VLC owns decoding, audio output and visualization. Do not set
         // libvlc_audio_set_callbacks: that disables VLC's native audio output.
-        _libVlc = new LibVLC(
+        var vlcOptions = new List<string>
+        {
             $"--plugin-path={pluginDirectory}",
             "--quiet",
             "--no-video-title-show",
             "--audio-visual=goom",
             "--goom-width=900",
-            "--goom-height=520");
+            "--goom-height=520"
+        };
+
+        // CI can exercise the complete VLC decode + visualization pipeline
+        // without depending on a physical sound card. Normal installs leave
+        // this unset and VLC automatically selects the Windows audio output.
+        if (string.Equals(
+            Environment.GetEnvironmentVariable("YOUBEX_VLC_TEST_AOUT"),
+            "dummy",
+            StringComparison.OrdinalIgnoreCase))
+        {
+            vlcOptions.Add("--aout=dummy");
+        }
+
+        _libVlc = new LibVLC(vlcOptions.ToArray());
 
         _mediaPlayer = new MediaPlayer(_libVlc)
         {
@@ -337,6 +353,12 @@ public partial class MainWindow : Window
             return;
 
         bool playing = _mediaPlayer.IsPlaying;
+
+        if (!_voutLogged && _mediaPlayer.VoutCount > 0)
+        {
+            _voutLogged = true;
+            App.WriteLog("VLC VISUALIZER VIDEO OUTPUT ACTIVE. Vout count: " + _mediaPlayer.VoutCount);
+        }
 
         long length = Math.Max(0, _mediaPlayer.Length);
         long position = Math.Max(0, _mediaPlayer.Time);
