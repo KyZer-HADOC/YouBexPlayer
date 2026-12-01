@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "src/YouBexPlayer/**"
+      - "scripts/**"
       - "icon.ico"
       - "tests/YouBexPlayer.Tests/**"
       - ".github/workflows/build-windows.yml"
@@ -35,10 +36,14 @@ jobs:
       - name: Publish small Windows x64 build
         run: dotnet publish src/YouBexPlayer/YouBexPlayer.csproj --configuration Release --runtime win-x64 --self-contained false --output publish -p:DebugType=None -p:DebugSymbols=false -p:PublishReadyToRun=false
 
+      - name: Trim VLC runtime to music-only x64 components
+        shell: pwsh
+        run: ./scripts/Trim-VlcAudioRuntime.ps1 -PublishDirectory publish -MaximumZipSizeMb 25
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: YouBexPlayer-win-x64-lite
+          name: YouBexPlayer-win-x64-ultralite
           path: publish/
           if-no-files-found: error
           retention-days: 30
