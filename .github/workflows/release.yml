@@ -1,0 +1,59 @@
+name: Publish YouBex Player Release
+
+on:
+  push:
+    branches:
+      - "release/v0.3.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout release source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore test project
+        run: dotnet restore tests/YouBexPlayer.Tests/YouBexPlayer.Tests.csproj
+
+      - name: Run playlist and audio-file tests
+        run: dotnet test tests/YouBexPlayer.Tests/YouBexPlayer.Tests.csproj --configuration Release --no-restore
+
+      - name: Publish Windows x64 application
+        run: dotnet publish src/YouBexPlayer/YouBexPlayer.csproj --configuration Release --runtime win-x64 --self-contained false --output publish -p:DebugType=None -p:DebugSymbols=false -p:PublishReadyToRun=false
+
+      - name: Trim VLC runtime to music-only x64 components
+        shell: pwsh
+        run: ./scripts/Trim-VlcAudioRuntime.ps1 -PublishDirectory publish -MaximumZipSizeMb 25
+
+      - name: Create release ZIP and enforce size limit
+        shell: pwsh
+        run: |
+          $archive = "YouBexPlayer-v0.3.0-UltraLite-win-x64.zip"
+          Compress-Archive -Path "publish/*" -DestinationPath $archive -CompressionLevel Optimal
+          $bytes = (Get-Item -LiteralPath $archive).Length
+          $mb = [math]::Round($bytes / 1MB, 2)
+          Write-Host "Release asset size: $mb MB"
+          if ($bytes -gt (25MB)) {
+            throw "Release ZIP is above the 25 MB target."
+          }
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.3.0
+          name: YouBex Player v0.3.0 — UltraLite
+          target_commitish: ${{ github.sha }}
+          body_path: release-notes/v0.3.0.md
+          files: YouBexPlayer-v0.3.0-UltraLite-win-x64.zip
+          make_latest: true
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
