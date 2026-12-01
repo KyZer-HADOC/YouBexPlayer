@@ -108,4 +108,24 @@ public sealed class PlaylistManagerTests
             Directory.Delete(root, recursive: true);
         }
     }
+    [Fact]
+    public void NextIndex_ShuffleWithoutCurrentTrackCanChooseFirstTrack()
+    {
+        // An invalid current index means the queue has not started yet.
+        int next = PlaylistManager.GetNextIndex(-1, 3, true, RepeatMode.Off, new Random(1));
+        Assert.InRange(next, 0, 2);
+    }
+
+    [Fact]
+    public void PreviousIndex_StopsAtStartWhenRepeatIsOff()
+    {
+        Assert.Equal(0, PlaylistManager.GetPreviousIndex(0, 3, RepeatMode.Off));
+    }
+
+    [Fact]
+    public void PreviousIndex_WrapsToLastWhenPlaylistRepeatIsEnabled()
+    {
+        Assert.Equal(2, PlaylistManager.GetPreviousIndex(0, 3, RepeatMode.Playlist));
+    }
+
 }
