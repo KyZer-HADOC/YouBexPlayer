@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "src/YouBexPlayer/**"
+      - "icon.ico"
       - "tests/YouBexPlayer.Tests/**"
       - ".github/workflows/build-windows.yml"
   workflow_dispatch:

@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:YouBexPlayer"
         Title="YouBex Player"
+        Icon="/YouBexPlayer;component/Assets/AppIcon.ico"
         Width="1200" Height="790"
         MinWidth="980" MinHeight="650"
         WindowStyle="None"
@@ -165,12 +166,9 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Width="30" Height="30" CornerRadius="10"
-                                Background="#321344" BorderBrush="#9D3DD0" BorderThickness="1">
-                            <TextBlock Text="Y" Foreground="#F2B9FF" FontSize="18"
-                                       FontWeight="Bold" HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"/>
-                        </Border>
+                        <Image Width="30" Height="30"
+                               Source="/YouBexPlayer;component/Assets/AppIcon.ico"
+                               Stretch="Uniform"/>
                         <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="YOUBEX PLAYER" Foreground="#F7EEFF"
                                        FontSize="12" FontWeight="Bold"/>

@@ -35,6 +35,10 @@ public partial class MainWindow : Window
     private int _currentTrackIndex = -1;
     private bool _isSeeking;
     private bool _playerReady;
+    private bool _shuffleEnabled;
+    private bool _isMuted;
+    private RepeatMode _repeatMode = RepeatMode.Off;
+    private Equalizer? _equalizer;
 
     public ObservableCollection<TrackItem> Tracks { get; } = new();
 
@@ -309,11 +313,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        int previous = _currentTrackIndex - 1;
-        if (previous < 0)
-            previous = Tracks.Count - 1;
-
-        PlayTrack(previous);
+        int previous = PlaylistManager.GetPreviousIndex(_currentTrackIndex, Tracks.Count, _repeatMode);
+        if (previous >= 0)
+            PlayTrack(previous);
     }
 
     private void Next_Click(object sender, RoutedEventArgs e) => PlayNext();
@@ -323,11 +325,18 @@ public partial class MainWindow : Window
         if (Tracks.Count == 0)
             return;
 
-        int next = _currentTrackIndex + 1;
-        if (next >= Tracks.Count)
-            next = 0;
+        int next = PlaylistManager.GetNextIndex(
+            _currentTrackIndex, Tracks.Count, _shuffleEnabled, _repeatMode);
 
-        PlayTrack(next);
+        if (next >= 0)
+        {
+            PlayTrack(next);
+            return;
+        }
+
+        _mediaPlayer?.Stop();
+        PlayPauseButton.Content = "▶";
+        StatusText.Text = "PLAYLIST FINISHED";
     }
 
     private void UiTimer_Tick(object? sender, EventArgs e)
@@ -385,6 +394,211 @@ public partial class MainWindow : Window
 
         if (_mediaPlayer is not null)
             _mediaPlayer.Volume = volume;
+    }
+
+    private void OpenPlaylist_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Open a YouBex playlist",
+            Filter = "M3U playlists|*.m3u;*.m3u8",
+            CheckFileExists = true
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            IReadOnlyList<TrackItem> loaded = PlaylistManager.LoadM3u(dialog.FileName);
+            _mediaPlayer?.Stop();
+            _currentMedia?.Dispose();
+            _currentMedia = null;
+            _audioBuffer?.ClearBuffer();
+            Tracks.Clear();
+
+            foreach (TrackItem track in loaded)
+                Tracks.Add(track);
+
+            _currentTrackIndex = -1;
+            QueueCountText.Text = $"{Tracks.Count} TRACKS";
+
+            if (Tracks.Count > 0)
+                PlayTrack(0);
+            else
+                StatusText.Text = "PLAYLIST CONTAINS NO AVAILABLE SONGS";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not open the playlist.\\n\\n{ex.Message}",
+                "YouBex Player", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void SavePlaylist_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Save your YouBex playlist",
+            Filter = "M3U playlist|*.m3u",
+            DefaultExt = ".m3u",
+            AddExtension = true,
+            FileName = "My Playlist.m3u"
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            PlaylistManager.SaveM3u(dialog.FileName, Tracks);
+            StatusText.Text = "PLAYLIST SAVED";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not save the playlist.\\n\\n{ex.Message}",
+                "YouBex Player", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void ClearQueue_Click(object sender, RoutedEventArgs e)
+    {
+        _mediaPlayer?.Stop();
+        _currentMedia?.Dispose();
+        _currentMedia = null;
+        _audioBuffer?.ClearBuffer();
+        _spectrum.Reset();
+        Tracks.Clear();
+        _currentTrackIndex = -1;
+        QueueCountText.Text = "0 TRACKS";
+        CurrentTitleText.Text = "Choose a song to begin";
+        CurrentDetailText.Text = "Your music, moving in circles";
+        MiniTitleText.Text = "Nothing playing";
+        PlayPauseButton.Content = "▶";
+        StatusText.Text = "QUEUE CLEARED";
+        Visualizer.UpdateSpectrum(new float[72], false);
+    }
+
+    private void AudioSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (_mediaPlayer is null)
+        {
+            StatusText.Text = "AUDIO ENGINE IS NOT READY";
+            return;
+        }
+
+        var settings = new AudioSettingsWindow(
+            _mediaPlayer,
+            _equalizer,
+            equalizer =>
+            {
+                _equalizer = equalizer;
+                _mediaPlayer.SetEqualizer(equalizer);
+            },
+            SetOutputDevice)
+        {
+            Owner = this
+        };
+
+        settings.ShowDialog();
+    }
+
+    private void SetOutputDevice(int deviceNumber)
+    {
+        if (_audioBuffer is null)
+            return;
+
+        try { _audioOutput?.Stop(); } catch { }
+        _audioOutput?.Dispose();
+
+        _audioOutput = new WaveOutEvent
+        {
+            DeviceNumber = deviceNumber,
+            DesiredLatency = 100
+        };
+        _audioOutput.Init(_audioBuffer);
+        _audioOutput.Play();
+    }
+
+    private void Shuffle_Click(object sender, RoutedEventArgs e)
+    {
+        _shuffleEnabled = !_shuffleEnabled;
+        ShuffleButton.Foreground = _shuffleEnabled
+            ? new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(239, 108, 255))
+            : new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(217, 205, 231));
+        ShuffleButton.ToolTip = _shuffleEnabled ? "Shuffle is on (Ctrl+H)" : "Shuffle (Ctrl+H)";
+    }
+
+    private void Repeat_Click(object sender, RoutedEventArgs e)
+    {
+        _repeatMode = _repeatMode switch
+        {
+            RepeatMode.Off => RepeatMode.Playlist,
+            RepeatMode.Playlist => RepeatMode.Track,
+            _ => RepeatMode.Off
+        };
+
+        RepeatModeButton.Content = _repeatMode switch
+        {
+            RepeatMode.Playlist => "↻¹",
+            RepeatMode.Track => "↻²",
+            _ => "↻"
+        };
+        RepeatModeButton.ToolTip = $"Repeat: {_repeatMode} (Ctrl+R)";
+    }
+
+    private void Mute_Click(object sender, RoutedEventArgs e)
+    {
+        _isMuted = !_isMuted;
+        if (_mediaPlayer is not null)
+            _mediaPlayer.Mute = _isMuted;
+
+        MuteButton.Content = _isMuted ? "◖̸" : "◖";
+        MuteButton.ToolTip = _isMuted ? "Unmute (M)" : "Mute (M)";
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        bool control = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
+
+        if (e.Key == Key.Space && !control)
+            PlayPause_Click(this, new RoutedEventArgs());
+        else if (e.Key == Key.M && !control)
+            Mute_Click(this, new RoutedEventArgs());
+        else if (control && e.Key == Key.O)
+            OpenFiles_Click(this, new RoutedEventArgs());
+        else if (control && e.Key == Key.E)
+            AudioSettings_Click(this, new RoutedEventArgs());
+        else if (control && e.Key == Key.H)
+            Shuffle_Click(this, new RoutedEventArgs());
+        else if (control && e.Key == Key.R)
+            Repeat_Click(this, new RoutedEventArgs());
+        else if (control && e.Key == Key.Left)
+            Previous_Click(this, new RoutedEventArgs());
+        else if (control && e.Key == Key.Right)
+            Next_Click(this, new RoutedEventArgs());
+        else if (!control && e.Key == Key.Left)
+            SeekBy(-5000);
+        else if (!control && e.Key == Key.Right)
+            SeekBy(5000);
+        else if (!control && e.Key == Key.Up && _mediaPlayer is not null)
+            VolumeSlider.Value = Math.Min(100, VolumeSlider.Value + 5);
+        else if (!control && e.Key == Key.Down && _mediaPlayer is not null)
+            VolumeSlider.Value = Math.Max(0, VolumeSlider.Value - 5);
+        else
+            return;
+
+        e.Handled = true;
+    }
+
+    private void SeekBy(long milliseconds)
+    {
+        if (_mediaPlayer is null || _mediaPlayer.Length <= 0)
+            return;
+
+        _mediaPlayer.Time = Math.Clamp(_mediaPlayer.Time + milliseconds, 0, _mediaPlayer.Length);
     }
 
     private static string FormatTime(long milliseconds)
