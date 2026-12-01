@@ -1,4 +1,5 @@
 using LibVLCSharp.Shared;
+using VlcMediaPlayer = LibVLCSharp.Shared.MediaPlayer;
 using NAudio.Wave;
 using System.Globalization;
 using System.Windows;
@@ -14,7 +15,7 @@ namespace YouBexPlayer;
 /// </summary>
 public sealed class AudioSettingsWindow : Window
 {
-    private readonly MediaPlayer _player;
+    private readonly VlcMediaPlayer _player;
     private readonly Action<Equalizer> _applyEqualizer;
     private readonly Action<int> _selectOutputDevice;
     private readonly StackPanel _root = new();
@@ -25,7 +26,7 @@ public sealed class AudioSettingsWindow : Window
     private bool _loading;
 
     public AudioSettingsWindow(
-        MediaPlayer player,
+        VlcMediaPlayer player,
         Equalizer? currentEqualizer,
         Action<Equalizer> applyEqualizer,
         Action<int> selectOutputDevice)
