@@ -1,5 +1,5 @@
 #define MyAppName "YouBex Player"
-#define MyAppVersion "0.3.1"
+#define MyAppVersion "0.4.0"
 #define MyAppPublisher "KyZer_HADOC"
 #define MyAppExeName "YouBexPlayer.exe"
 
@@ -15,7 +15,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 OutputDir=installer-output
-OutputBaseFilename=YouBexPlayer-Setup-v0.3.1
+OutputBaseFilename=YouBexPlayer-Setup-v0.4.0
 SetupIconFile=icon.ico
 UninstallDisplayIcon={app}\YouBexPlayer.exe
 Compression=lzma2/ultra64
@@ -25,11 +25,11 @@ CloseApplications=yes
 RestartApplications=no
 Uninstallable=yes
 ChangesAssociations=yes
-VersionInfoVersion=0.3.1.0
+VersionInfoVersion=0.4.0.0
 VersionInfoCompany=KyZer_HADOC
 VersionInfoDescription=YouBex Player Windows Installer
 VersionInfoProductName=YouBex Player
-VersionInfoProductVersion=0.3.1
+VersionInfoProductVersion=0.4.0
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
