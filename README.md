@@ -1,24 +1,28 @@
 # YouBex Player
 
-**A personal Windows music player — libVLC playback + an original circular audio visualizer.**
+**A Windows music player with a custom YouBex interface, powered by VLC itself.**
 
-YouBex Player is a standalone music-player project. It uses the VLC multimedia engine through **libVLC / LibVLCSharp** and renders its own circular spectrum from the decoded audio samples. The interface and visualizer are original YouBex work, inspired by the circular music-visualizer concept.
+YouBex Player keeps the custom WPF interface while delegating media decoding, audio output, playback controls, equalizer and visualization to the original VLC/libVLC engine. There is no separate PCM playback pipeline.
 
 ## Current build
 
 - Windows x64 desktop app (WPF, .NET 8)
-- VLC/libVLC 3.0.18 native engine, trimmed to x64 audio codecs and required music components
-- No bundled 32-bit runtime, VLC GUI, video renderers, subtitles, video filters or VLC visualizer modules
-- Music-only playback (video files are intentionally filtered out)
-- Live 72-band FFT spectrum rendered as a circular ring
-- Add songs with the file picker or drag and drop
-- Queue, play/pause, previous/next, seek, volume and mute
+- Full VLC 3.0.18 x64 runtime and original plugin set
+- VLC-native audio output and codec/demux pipeline
+- VLC GOOM audio visualization rendered in the YouBex interface through LibVLCSharp.WPF
+- VLC-native volume, mute, equalizer, audio-track, channel and playback-speed controls
+- Audio output device selection through libVLC when the active VLC audio backend exposes device enumeration
+- Music file picker and drag-and-drop queue
 - M3U playlist open/save, shuffle, repeat playlist and repeat track
-- libVLC equalizer presets and bands, audio-track/channel selection, playback speed and output-device selection
-- Keyboard shortcuts: Space, M, arrows, Ctrl+O, Ctrl+E, Ctrl+H and Ctrl+R
-- Supports MP3, FLAC, WAV, M4A, AAC, OGG, OPUS, WMA, AIFF, APE, MPC, ALAC and WV
+- MP3 Explorer action: **Play with YouBex Player**
+- MP3, FLAC, WAV, M4A, AAC, OGG, OPUS, WMA, AIFF, APE, MPC, ALAC and WV
 
-The app initializes Windows audio output only when the first song starts, so a missing default output device does not prevent the main window from opening. It also validates the bundled VLC library folder and writes startup diagnostics. The app uses the VLC engine package directly. You do not need to launch the VLC desktop interface while YouBex Player is running.
+The app uses VLC's native audio output. It does not call `SetAudioCallbacks`, which would replace VLC's normal output path. VLC's GOOM plugin creates the visualizer video stream shown in the WPF `VideoView`.
+
+## Requirements
+
+- Windows 10/11 x64.
+- .NET 8 Desktop Runtime x64.
 
 ## Windows shell integration
 
@@ -27,11 +31,11 @@ The installer adds **Play with YouBex Player** to the MP3 right-click menu and p
 ## Get a Windows build
 
 1. Open the repository's **Actions** tab.
-2. Open the latest successful **Build YouBex Player (Windows)** run.
-3. Download the `YouBexPlayer-win-x64-ultralite` artifact (the build fails CI if its compressed package exceeds 25 MB).
-4. Extract the ZIP and run `YouBexPlayer.exe`.
+2. Open the latest successful **Build YouBex Player — Full VLC runtime** run.
+3. Download the `YouBexPlayer-v0.4.0-full-vlc` artifact.
+4. Extract the complete folder and run `YouBexPlayer.exe`.
 
-This ultra-light build uses the installed **.NET 8 Desktop Runtime (x64)**. The ZIP is checked against a 25 MB limit before upload; after extraction, keep the folder together because the trimmed x64 VLC audio engine and its plugins ship beside the app. The EXE uses the transparent multi-resolution `icon.ico` at the repository root.
+The full x64 VLC runtime and its plugins are shipped beside the app. Do not remove the VLC plugin folders; the native audio output and GOOM visualizer both depend on them.
 
 ## Build locally
 
@@ -42,7 +46,7 @@ dotnet restore .\src\YouBexPlayer\YouBexPlayer.csproj
 dotnet run --project .\src\YouBexPlayer\YouBexPlayer.csproj
 ```
 
-To publish the lightweight framework-dependent Windows x64 build used by CI (requires the .NET 8 Desktop Runtime x64):
+To publish the framework-dependent Windows x64 build (requires the .NET 8 Desktop Runtime x64):
 
 ```powershell
 dotnet publish .\src\YouBexPlayer\YouBexPlayer.csproj -c Release -r win-x64 --self-contained false -o .\publish
@@ -51,12 +55,10 @@ dotnet publish .\src\YouBexPlayer\YouBexPlayer.csproj -c Release -r win-x64 --se
 ## Credits and notices
 
 - **VLC / libVLC** — multimedia engine by the VideoLAN community. This project uses the `VideoLAN.LibVLC.Windows` 3.0.18 package. libVLC is licensed under LGPL-2.1-or-later. [VideoLAN source](https://github.com/videolan/vlc) · [VideoLAN legal information](https://docs.videolan.me/vlc-user/en/support/faq/legalconcerns.html)
-- **LibVLCSharp** — .NET bindings for libVLC, by VideoLAN contributors. [Source](https://code.videolan.org/videolan/LibVLCSharp)
-- **NAudio** — .NET audio output library. [Source and licence](https://github.com/naudio/NAudio)
-- **Avee Player** — circular-visualizer design inspiration only. The YouBex application source does not reference or reuse files from the separate `Avee Player Installer/` folder in this repository, and does not copy Avee's player logic or visualizer templates. YouBex Player is not affiliated with or endorsed by Avee Player.
+- **LibVLCSharp** and **LibVLCSharp.WPF** — .NET bindings and WPF video output by VideoLAN contributors. [Source](https://code.videolan.org/videolan/LibVLCSharp)
 
-YouBex Player is an independent project. “VLC” and “Avee Player” are referenced only to identify third-party software and design inspiration; this project is not an official product of either project.
+YouBex Player is an independent UI project and is not an official VideoLAN product.
 
 ## Licensing
 
-The YouBex source code is provided for personal use while the project is under development. Third-party components remain under their own licences. The VLC package can contain individual plugins with separate licence terms; review the included notices and applicable source obligations before sharing or redistributing a compiled build. This repository's credit notes are not a substitute for those licence texts.
+Third-party components remain under their own licences. VLC plugins can carry additional notices and obligations; retain the full upstream notices and review the applicable source and licensing terms before redistribution.
