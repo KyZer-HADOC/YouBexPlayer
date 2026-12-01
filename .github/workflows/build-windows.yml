@@ -1,4 +1,4 @@
-name: Build YouBex Player (Windows)
+name: Build YouBex Player — Full VLC runtime
 
 on:
   push:
@@ -35,12 +35,35 @@ jobs:
       - name: Run playlist and audio-file tests
         run: dotnet test tests/YouBexPlayer.Tests/YouBexPlayer.Tests.csproj --configuration Release --no-restore
 
-      - name: Publish small Windows x64 build
+      - name: Publish full VLC Windows x64 build
         run: dotnet publish src/YouBexPlayer/YouBexPlayer.csproj --configuration Release --runtime win-x64 --self-contained false --output publish -p:DebugType=None -p:DebugSymbols=false -p:PublishReadyToRun=false
 
-      - name: Trim VLC runtime to music-only x64 components
+      - name: Verify full VLC audio output and visualizer plugins
         shell: pwsh
-        run: ./scripts/Trim-VlcAudioRuntime.ps1 -PublishDirectory publish -MaximumZipSizeMb 25
+        run: |
+          $ErrorActionPreference = "Stop"
+          $vlcRoot = "publish/libvlc/win-x64"
+          $plugins = Join-Path $vlcRoot "plugins"
+          foreach ($name in @("libvlc.dll", "libvlccore.dll")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $vlcRoot $name))) {
+              throw "Required VLC runtime file is missing: $name"
+            }
+          }
+          $audioOutputs = Get-ChildItem -LiteralPath (Join-Path $plugins "audio_output") -Filter "*_plugin.dll"
+          if ($audioOutputs.Count -lt 1) {
+            throw "VLC native audio output plugins are missing."
+          }
+          $goom = Get-ChildItem -LiteralPath $plugins -Recurse -Filter "libgoom_plugin.dll" | Select-Object -First 1
+          if (-not $goom) {
+            throw "VLC GOOM visualization plugin is missing."
+          }
+          $pluginCount = (Get-ChildItem -LiteralPath $plugins -Recurse -Filter "*_plugin.dll").Count
+          if ($pluginCount -lt 40) {
+            throw "The VLC plugin folder looks incomplete ($pluginCount plugins found)."
+          }
+          Write-Host "Native VLC output plugins: $($audioOutputs.Count)"
+          Write-Host "GOOM visualizer: $($goom.FullName)"
+          Write-Host "Full VLC plugin count: $pluginCount"
 
       - name: Smoke-test app startup and bundled VLC
         shell: pwsh
@@ -60,7 +83,9 @@ jobs:
             if ($logText -match "FATAL STARTUP EXCEPTION|PLAYER INITIALIZATION FAILED") { throw "Startup failed. See diagnostic log above." }
             if ($logText -notmatch "MAIN WINDOW READY\.") { throw "Main window did not reach its ready state." }
             if ($logText -notmatch "VLC CORE INITIALIZED") { throw "Bundled VLC did not initialize." }
-            Write-Host "Startup smoke test passed."
+            if ($logText -notmatch "VLC NATIVE AUDIO OUTPUT ENABLED") { throw "VLC native audio output was not enabled." }
+            if ($logText -notmatch "VLC GOOM VISUALIZER PLUGIN FOUND") { throw "VLC GOOM visualizer was not loaded." }
+            Write-Host "Full VLC startup smoke test passed."
           }
           finally {
             $process.Refresh()
@@ -70,7 +95,7 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: YouBexPlayer-win-x64-ultralite
+          name: YouBexPlayer-v0.4.0-full-vlc
           path: publish/
           if-no-files-found: error
           retention-days: 30
