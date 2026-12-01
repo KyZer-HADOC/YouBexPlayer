@@ -150,9 +150,9 @@
                         </Border>
                         <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="YOUBEX PLAYER" Foreground="#F3F7FF" FontSize="12"
-                                       FontWeight="Bold" CharacterSpacing="150"/>
+                                       FontWeight="Bold"/>
                             <TextBlock Text="MUSIC VISUALIZER" Foreground="#71839D" FontSize="8"
-                                       FontWeight="SemiBold" CharacterSpacing="180" Margin="0,2,0,0"/>
+                                       FontWeight="SemiBold" Margin="0,2,0,0"/>
                         </StackPanel>
                     </StackPanel>
 
@@ -183,12 +183,11 @@
                         </Grid.RowDefinitions>
 
                         <TextBlock Text="YOUR LIBRARY" Foreground="#8191A9" FontSize="10"
-                                   FontWeight="Bold" CharacterSpacing="180"/>
+                                   FontWeight="Bold"/>
                         <TextBlock Grid.Row="1" Text="Music collection" Foreground="#F1F5FC"
                                    FontSize="19" FontWeight="SemiBold" Margin="0,7,0,3"/>
                         <TextBlock Grid.Row="2" x:Name="QueueCountText" Text="0 TRACKS"
-                                   Foreground="#62748D" FontSize="9" FontWeight="Bold"
-                                   CharacterSpacing="130" Margin="0,0,0,16"/>
+                                   Foreground="#62748D" FontSize="9" FontWeight="Bold" Margin="0,0,0,16"/>
 
                         <ListBox Grid.Row="3" x:Name="TrackList" ItemsSource="{Binding Tracks}"
                                  Background="Transparent" BorderThickness="0"
@@ -224,7 +223,7 @@
                                     HorizontalAlignment="Stretch" Click="OpenFiles_Click"/>
                             <TextBlock Text="MP3  ·  FLAC  ·  WAV  ·  AAC  ·  OGG"
                                        Foreground="#53647C" FontSize="8" TextAlignment="Center"
-                                       Margin="0,12,0,0" CharacterSpacing="70"/>
+                                       Margin="0,12,0,0"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -239,7 +238,7 @@
                     <Grid Grid.Row="0" Margin="27,0,28,0">
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="THE SOUND ROOM" Foreground="#F0F5FF" FontSize="13"
-                                       FontWeight="Bold" CharacterSpacing="130"/>
+                                       FontWeight="Bold"/>
                             <TextBlock Text="Every beat creates its own movement." Foreground="#76869E"
                                        FontSize="10" Margin="0,4,0,0"/>
                         </StackPanel>
@@ -249,7 +248,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <Ellipse Width="6" Height="6" Fill="#72E3F5" Margin="0,0,7,0"/>
                                 <TextBlock Text="SONG MODE" Foreground="#8BE7F5" FontSize="9"
-                                           FontWeight="Bold" CharacterSpacing="100"/>
+                                           FontWeight="Bold"/>
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -308,8 +307,7 @@
                                            Foreground="#E9F0FA" FontSize="10" FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis" MaxWidth="195"/>
                                 <TextBlock x:Name="StatusText" Text="READY WHEN YOU ARE"
-                                           Foreground="#6F819B" FontSize="8" Margin="0,3,0,0"
-                                           CharacterSpacing="90"/>
+                                           Foreground="#6F819B" FontSize="8" Margin="0,3,0,0"/>
                             </StackPanel>
                         </StackPanel>
 
