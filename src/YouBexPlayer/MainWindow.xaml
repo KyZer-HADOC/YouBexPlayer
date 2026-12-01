@@ -1,0 +1,343 @@
+<Window x:Class="YouBexPlayer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:YouBexPlayer"
+        Title="YouBex Player"
+        Width="1240" Height="820"
+        MinWidth="1040" MinHeight="700"
+        WindowStyle="None"
+        ResizeMode="CanResizeWithGrip"
+        Background="#090C13"
+        AllowDrop="True"
+        Drop="Window_Drop"
+        Loaded="Window_Loaded"
+        Closed="Window_Closed">
+
+    <Window.Resources>
+        <Style x:Key="WindowActionButton" TargetType="Button">
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="3,0"/>
+            <Setter Property="Foreground" Value="#9EABC0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#202B3D"/>
+                                <Setter Property="Foreground" Value="#F4F8FF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#2B3A52"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PanelButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#DDE8F7"/>
+            <Setter Property="Background" Value="#182235"/>
+            <Setter Property="BorderBrush" Value="#26354B"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="13,10"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#24334A"/>
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="#4A7995"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#2C415B"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PlayButton" TargetType="Button" BasedOn="{StaticResource PanelButton}">
+            <Setter Property="Width" Value="52"/>
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Foreground" Value="#07121B"/>
+            <Setter Property="Background" Value="#72E3F5"/>
+            <Setter Property="BorderBrush" Value="#72E3F5"/>
+            <Setter Property="FontSize" Value="19"/>
+        </Style>
+
+        <Style x:Key="TransportButton" TargetType="Button" BasedOn="{StaticResource PanelButton}">
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="FontSize" Value="18"/>
+        </Style>
+
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="#DCE7F6"/>
+            <Setter Property="Padding" Value="10,10"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ItemChrome" Background="{TemplateBinding Background}" CornerRadius="9">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemChrome" Property="Background" Value="#172337"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemChrome" Property="Background" Value="#1C3044"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="#090C13" BorderBrush="#202A3A" BorderThickness="1" CornerRadius="17">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="126"/>
+            </Grid.RowDefinitions>
+
+            <!-- Custom title bar -->
+            <Border Grid.Row="0" Background="#0D121C" CornerRadius="16,16,0,0"
+                    MouseLeftButtonDown="WindowTitleBar_MouseLeftButtonDown">
+                <Grid Margin="20,0,13,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="29" Height="29" CornerRadius="9" Background="#1D3D50">
+                            <TextBlock Text="Y" Foreground="#75E4F6" FontSize="18" FontWeight="Bold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="YOUBEX PLAYER" Foreground="#F3F7FF" FontSize="12"
+                                       FontWeight="Bold" CharacterSpacing="150"/>
+                            <TextBlock Text="MUSIC VISUALIZER" Foreground="#71839D" FontSize="8"
+                                       FontWeight="SemiBold" CharacterSpacing="180" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="—" Style="{StaticResource WindowActionButton}" Click="Minimize_Click"/>
+                        <Button Content="×" Style="{StaticResource WindowActionButton}" Click="Close_Click"
+                                Foreground="#C8D1E0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Main workspace -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="258"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Library sidebar -->
+                <Border Grid.Column="0" Background="#0B1019" BorderBrush="#1B2636" BorderThickness="0,0,1,0">
+                    <Grid Margin="19,22,17,16">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Text="YOUR LIBRARY" Foreground="#8191A9" FontSize="10"
+                                   FontWeight="Bold" CharacterSpacing="180"/>
+                        <TextBlock Grid.Row="1" Text="Music collection" Foreground="#F1F5FC"
+                                   FontSize="19" FontWeight="SemiBold" Margin="0,7,0,3"/>
+                        <TextBlock Grid.Row="2" x:Name="QueueCountText" Text="0 TRACKS"
+                                   Foreground="#62748D" FontSize="9" FontWeight="Bold"
+                                   CharacterSpacing="130" Margin="0,0,0,16"/>
+
+                        <ListBox Grid.Row="3" x:Name="TrackList" ItemsSource="{Binding Tracks}"
+                                 Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 MouseDoubleClick="TrackList_MouseDoubleClick">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="31"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="28" Height="28" CornerRadius="8" Background="#18283A"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="♫" Foreground="#76DDF1" FontSize="15"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}" Foreground="#E7EFFB"
+                                                       FontSize="11" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Detail}" Foreground="#7E8DA3"
+                                                       FontSize="9" Margin="0,3,0,0"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <StackPanel Grid.Row="4" Margin="0,13,0,0">
+                            <Button Content="＋   ADD SONGS" Style="{StaticResource PanelButton}"
+                                    HorizontalAlignment="Stretch" Click="OpenFiles_Click"/>
+                            <TextBlock Text="MP3  ·  FLAC  ·  WAV  ·  AAC  ·  OGG"
+                                       Foreground="#53647C" FontSize="8" TextAlignment="Center"
+                                       Margin="0,12,0,0" CharacterSpacing="70"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Visualizer stage -->
+                <Grid Grid.Column="1" Background="#090D15">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="64"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="27,0,28,0">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="THE SOUND ROOM" Foreground="#F0F5FF" FontSize="13"
+                                       FontWeight="Bold" CharacterSpacing="130"/>
+                            <TextBlock Text="Every beat creates its own movement." Foreground="#76869E"
+                                       FontSize="10" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Border HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Background="#122A32" BorderBrush="#24515E" BorderThickness="1"
+                                CornerRadius="12" Padding="11,6">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="6" Height="6" Fill="#72E3F5" Margin="0,0,7,0"/>
+                                <TextBlock Text="SONG MODE" Foreground="#8BE7F5" FontSize="9"
+                                           FontWeight="Bold" CharacterSpacing="100"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Row="1">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <local:CircularVisualizer x:Name="Visualizer" Width="430" Height="430"
+                                                      HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="CurrentTitleText" Text="Choose a song to begin"
+                                       Foreground="#F4F7FF" FontSize="19" FontWeight="SemiBold"
+                                       TextAlignment="Center" Margin="0,0,0,5"
+                                       TextTrimming="CharacterEllipsis" MaxWidth="540"/>
+                            <TextBlock x:Name="CurrentDetailText" Text="Your music, moving in circles"
+                                       Foreground="#8292AA" FontSize="11" TextAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- Playback deck -->
+            <Border Grid.Row="2" Background="#0E1420" BorderBrush="#202B3C"
+                    BorderThickness="0,1,0,0" CornerRadius="0,0,16,16">
+                <Grid Margin="22,11,22,13">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="24"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <TextBlock x:Name="ElapsedText" Text="00:00" Foreground="#71819A"
+                                   FontSize="9" VerticalAlignment="Center"/>
+                        <Slider x:Name="SeekSlider" Grid.Column="1" Margin="43,0,43,0"
+                                Minimum="0" Maximum="1" Value="0" Foreground="#70DFF2"
+                                VerticalAlignment="Center"
+                                PreviewMouseLeftButtonDown="SeekSlider_PreviewMouseLeftButtonDown"
+                                PreviewMouseLeftButtonUp="SeekSlider_PreviewMouseLeftButtonUp"
+                                ValueChanged="SeekSlider_ValueChanged"/>
+                        <TextBlock x:Name="DurationText" Text="00:00" Foreground="#71819A"
+                                   FontSize="9" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="0,7,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="260"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="220"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="34" Height="34" Background="#1C2A3C" CornerRadius="9">
+                                <TextBlock Text="♫" Foreground="#79DFF1" FontSize="18"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="MiniTitleText" Text="Nothing playing"
+                                           Foreground="#E9F0FA" FontSize="10" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="195"/>
+                                <TextBlock x:Name="StatusText" Text="READY WHEN YOU ARE"
+                                           Foreground="#6F819B" FontSize="8" Margin="0,3,0,0"
+                                           CharacterSpacing="90"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Button Content="⟲" Style="{StaticResource TransportButton}"
+                                    ToolTip="Previous song" Click="Previous_Click"/>
+                            <Button x:Name="PlayPauseButton" Content="▶"
+                                    Style="{StaticResource PlayButton}" Margin="12,0"
+                                    ToolTip="Play or pause" Click="PlayPause_Click"/>
+                            <Button Content="⟳" Style="{StaticResource TransportButton}"
+                                    ToolTip="Next song" Click="Next_Click"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock Text="◖" Foreground="#8A9BB2" FontSize="15"
+                                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <Slider x:Name="VolumeSlider" Width="112" Minimum="0" Maximum="100"
+                                    Value="75" Foreground="#70DFF2" VerticalAlignment="Center"
+                                    ValueChanged="VolumeSlider_ValueChanged"/>
+                            <TextBlock x:Name="VolumeValueText" Text="75%" Foreground="#8A9BB2"
+                                       FontSize="9" Width="35" TextAlignment="Right"
+                                       VerticalAlignment="Center" Margin="7,0,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>
