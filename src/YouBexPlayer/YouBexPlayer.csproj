@@ -6,18 +6,20 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <ApplicationIcon />
     <AssemblyName>YouBexPlayer</AssemblyName>
     <RootNamespace>YouBexPlayer</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <PlatformTarget>x64</PlatformTarget>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- libVLC 3.0.18 runtime, matching the user's VLC installer version -->
+    <!-- Native VLC 3.0.18 audio engine and decoders -->
     <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.18" />
     <PackageReference Include="LibVLCSharp" Version="3.10.2" />
-    <!-- Audio output + decoded PCM access for the live spectrum visualizer -->
     <PackageReference Include="NAudio" Version="2.2.1" />
   </ItemGroup>
 
