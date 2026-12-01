@@ -451,7 +451,12 @@ public partial class MainWindow : Window
     private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         int volume = (int)e.NewValue;
-        VolumeValueText.Text = $"{volume}%";
+
+        // WPF may raise ValueChanged while InitializeComponent is still
+        // constructing the XAML tree. The label is declared after the slider,
+        // so it can still be null during that early event.
+        if (VolumeValueText is not null)
+            VolumeValueText.Text = $"{volume}%";
 
         if (_mediaPlayer is not null)
             _mediaPlayer.Volume = volume;
