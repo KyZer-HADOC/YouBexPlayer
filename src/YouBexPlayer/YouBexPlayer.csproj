@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>YouBexPlayer</AssemblyName>
     <RootNamespace>YouBexPlayer</RootNamespace>
-    <Version>0.3.1</Version>
+    <Version>0.4.0</Version>
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationIcon>../../icon.ico</ApplicationIcon>
     <DebugType>none</DebugType>
@@ -25,7 +25,7 @@
     <!-- Native VLC 3.0.18 audio engine and decoders -->
     <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.18" />
     <PackageReference Include="LibVLCSharp" Version="3.10.2" />
-    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="LibVLCSharp.WPF" Version="3.10.2" />
   </ItemGroup>
 
 </Project>
