@@ -278,16 +278,22 @@
                     </Grid.RowDefinitions>
 
                     <Grid Grid.Row="0">
-                        <TextBlock x:Name="ElapsedText" Text="00:00" Foreground="#71819A"
-                                   FontSize="9" VerticalAlignment="Center"/>
-                        <Slider x:Name="SeekSlider" Grid.Column="1" Margin="43,0,43,0"
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="43"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="43"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="ElapsedText" Grid.Column="0" Text="00:00"
+                                   Foreground="#71819A" FontSize="9" VerticalAlignment="Center"/>
+                        <Slider x:Name="SeekSlider" Grid.Column="1"
                                 Minimum="0" Maximum="1" Value="0" Foreground="#70DFF2"
                                 VerticalAlignment="Center"
                                 PreviewMouseLeftButtonDown="SeekSlider_PreviewMouseLeftButtonDown"
                                 PreviewMouseLeftButtonUp="SeekSlider_PreviewMouseLeftButtonUp"
                                 ValueChanged="SeekSlider_ValueChanged"/>
-                        <TextBlock x:Name="DurationText" Text="00:00" Foreground="#71819A"
-                                   FontSize="9" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="DurationText" Grid.Column="2" Text="00:00"
+                                   Foreground="#71819A" FontSize="9" HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"/>
                     </Grid>
 
                     <Grid Grid.Row="1" Margin="0,7,0,0">
