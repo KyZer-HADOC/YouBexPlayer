@@ -459,16 +459,29 @@ public partial class MainWindow : Window
 
     private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        int volume = (int)e.NewValue;
+        int volume = Math.Clamp((int)Math.Round(e.NewValue), 0, 200);
 
-        // WPF may raise ValueChanged while InitializeComponent is still
-        // constructing the XAML tree. The label is declared after the slider,
-        // so it can still be null during that early event.
+        // WPF can raise ValueChanged during XAML initialization before the
+        // value label exists, so keep the visual update null-safe.
         if (VolumeValueText is not null)
             VolumeValueText.Text = $"{volume}%";
 
         if (_mediaPlayer is not null)
+        {
             _mediaPlayer.Volume = volume;
+            App.WriteLog($"VOLUME SET: {volume}%");
+        }
+    }
+
+    private void VolumeSlider_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Slider slider)
+            return;
+
+        // One mouse-wheel notch changes volume by five percent.
+        double change = e.Delta > 0 ? 5 : -5;
+        slider.Value = Math.Clamp(slider.Value + change, slider.Minimum, slider.Maximum);
+        e.Handled = true;
     }
 
     private void OpenPlaylist_Click(object sender, RoutedEventArgs e)
@@ -642,7 +655,7 @@ public partial class MainWindow : Window
         else if (!control && e.Key == Key.Right)
             SeekBy(5000);
         else if (!control && e.Key == Key.Up && _mediaPlayer is not null)
-            VolumeSlider.Value = Math.Min(100, VolumeSlider.Value + 5);
+            VolumeSlider.Value = Math.Min(200, VolumeSlider.Value + 5);
         else if (!control && e.Key == Key.Down && _mediaPlayer is not null)
             VolumeSlider.Value = Math.Max(0, VolumeSlider.Value - 5);
         else
