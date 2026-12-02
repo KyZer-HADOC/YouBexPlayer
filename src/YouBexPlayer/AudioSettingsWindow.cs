@@ -16,6 +16,7 @@ public sealed class AudioSettingsWindow : Window
 {
     private readonly VlcMediaPlayer _player;
     private readonly Action<Equalizer> _applyEqualizer;
+    private readonly Action<float>? _applyPlaybackRate;
     private readonly StackPanel _root = new();
     private readonly List<Slider> _bandSliders = new();
     private Equalizer _equalizer;
@@ -26,10 +27,12 @@ public sealed class AudioSettingsWindow : Window
     public AudioSettingsWindow(
         VlcMediaPlayer player,
         Equalizer? currentEqualizer,
-        Action<Equalizer> applyEqualizer)
+        Action<Equalizer> applyEqualizer,
+        Action<float>? applyPlaybackRate = null)
     {
         _player = player ?? throw new ArgumentNullException(nameof(player));
         _applyEqualizer = applyEqualizer;
+        _applyPlaybackRate = applyPlaybackRate;
         _equalizer = currentEqualizer ?? new Equalizer();
 
         Title = "YouBex Player — Audio";
@@ -141,7 +144,10 @@ public sealed class AudioSettingsWindow : Window
             }).ToList(), selected =>
         {
             if (selected?.Tag is float rate)
+            {
                 _player.SetRate(rate);
+                _applyPlaybackRate?.Invoke(rate);
+            }
         }, $"{_player.Rate.ToString("0.##", CultureInfo.InvariantCulture)}×");
 
         AddSectionTitle("VLC AUDIO DEVICE");
