@@ -3,7 +3,7 @@ name: Publish YouBex Player Full VLC Release
 on:
   push:
     branches:
-      - "release/v0.4.2"
+      - "release/v0.4.3"
 
 permissions:
   contents: write
@@ -48,7 +48,7 @@ jobs:
           Write-Host "Native VLC audio outputs: $($audioOutputs.Count)"
           Write-Host "Full VLC plugins: $pluginCount"
 
-      - name: Smoke-test native VLC playback and circular visualizer PCM
+      - name: Smoke-test native VLC playback and visualizer PCM
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -127,7 +127,7 @@ jobs:
             if ($logText -notmatch "VLC VISUALIZER PCM CALLBACK ACTIVE") {
               throw "The silent libVLC visualizer decoder did not deliver PCM samples."
             }
-            Write-Host "Native VLC playback and circular visualizer PCM test passed."
+            Write-Host "Native VLC playback and visualizer PCM test passed."
           }
           finally {
             $process.Refresh()
@@ -138,7 +138,7 @@ jobs:
       - name: Create full VLC release ZIP
         shell: pwsh
         run: |
-          $archive = "YouBexPlayer-v0.4.2-Full-VLC-win-x64.zip"
+          $archive = "YouBexPlayer-v0.4.3-Full-VLC-win-x64.zip"
           Compress-Archive -Path "publish/*" -DestinationPath $archive -CompressionLevel Optimal
           $bytes = (Get-Item -LiteralPath $archive).Length
           $mb = [math]::Round($bytes / 1MB, 2)
@@ -166,7 +166,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup failed with exit code $LASTEXITCODE."
           }
-          $setup = "installer-output/YouBexPlayer-Setup-v0.4.2.exe"
+          $setup = "installer-output/YouBexPlayer-Setup-v0.4.3.exe"
           if (-not (Test-Path -LiteralPath $setup)) {
             throw "Expected installer was not created: $setup"
           }
@@ -176,13 +176,13 @@ jobs:
       - name: Publish GitHub Release assets
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.2
-          name: YouBex Player v0.4.2 — Full VLC
+          tag_name: v0.4.3
+          name: YouBex Player v0.4.3 — Full VLC
           target_commitish: ${{ github.sha }}
-          body_path: release-notes/v0.4.2.md
+          body_path: release-notes/v0.4.3.md
           files: |
-            YouBexPlayer-v0.4.2-Full-VLC-win-x64.zip
-            installer-output/YouBexPlayer-Setup-v0.4.2.exe
+            YouBexPlayer-v0.4.3-Full-VLC-win-x64.zip
+            installer-output/YouBexPlayer-Setup-v0.4.3.exe
           overwrite_files: true
           make_latest: true
           fail_on_unmatched_files: true
