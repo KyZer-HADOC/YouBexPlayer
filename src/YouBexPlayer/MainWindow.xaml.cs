@@ -290,6 +290,23 @@ public partial class MainWindow : Window
             return;
 
         TrackList.SelectedItem = track;
+
+        // A double-click should not restart the same song on the second
+        // mouse-up. Clicking the active row while paused resumes it instead.
+        if (index == _currentTrackIndex)
+        {
+            if (_mediaPlayer?.IsPlaying != true)
+            {
+                _mediaPlayer?.Play();
+                _visualizerPlayer?.Play();
+                PlayPauseButton.Content = "Ⅱ";
+                StatusText.Text = "PLAYING FROM YOUR LIBRARY";
+            }
+
+            e.Handled = true;
+            return;
+        }
+
         PlayTrack(index);
         e.Handled = true;
     }
