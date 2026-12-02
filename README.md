@@ -10,7 +10,7 @@ YouBex Player uses VLC's native Windows audio output for the actual music. A sec
 - Full VLC 3.0.18 x64 runtime and original plugin set
 - VLC-native audio output and codec/demux pipeline
 - A custom Avee-inspired circular spectrum visualizer fed by a silent, callback-only libVLC decoder
-- VLC-native volume, mute, equalizer, audio-track, channel and playback-speed controls
+- VLC-native master volume (0–200%), wheel-adjustable volume slider, mute, equalizer, audio-track, channel and playback-speed controls
 - Audio output device selection through libVLC when the active VLC audio backend exposes device enumeration
 - Music file picker and drag-and-drop queue
 - M3U playlist open/save, shuffle, repeat playlist and repeat track
