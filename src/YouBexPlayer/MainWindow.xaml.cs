@@ -546,9 +546,27 @@ public partial class MainWindow : Window
         try
         {
             IReadOnlyList<TrackItem> loaded = PlaylistManager.LoadM3u(dialog.FileName);
+
+            // Do not destroy the current queue when the selected playlist is
+            // empty, has broken paths, or contains only unsupported formats.
+            if (loaded.Count == 0)
+            {
+                App.WriteLog("PLAYLIST OPENED BUT NO AVAILABLE SUPPORTED AUDIO TRACKS WERE FOUND: " + dialog.FileName);
+                MessageBox.Show(
+                    "The playlist was read, but no playable music files were found.\\n\\n" +
+                    "Check that the songs still exist and that the playlist paths are correct. " +
+                    "Relative paths are resolved from the playlist's folder.",
+                    "YouBex Player", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
             _mediaPlayer?.Stop();
+            _visualizerPlayer?.Stop();
             _currentMedia?.Dispose();
+            _visualizerMedia?.Dispose();
             _currentMedia = null;
+            _visualizerMedia = null;
+            _spectrum.Reset();
             Tracks.Clear();
 
             foreach (TrackItem track in loaded)
@@ -556,14 +574,13 @@ public partial class MainWindow : Window
 
             _currentTrackIndex = -1;
             QueueCountText.Text = $"{Tracks.Count} TRACKS";
-
-            if (Tracks.Count > 0)
-                PlayTrack(0);
-            else
-                StatusText.Text = "PLAYLIST CONTAINS NO AVAILABLE SONGS";
+            StatusText.Text = $"LOADED {Tracks.Count} TRACKS FROM PLAYLIST";
+            App.WriteLog($"M3U PLAYLIST LOADED: {dialog.FileName} ({Tracks.Count} tracks)");
+            PlayTrack(0);
         }
         catch (Exception ex)
         {
+            App.WriteLog("PLAYLIST OPEN FAILED: " + dialog.FileName, ex);
             MessageBox.Show($"Could not open the playlist.\\n\\n{ex.Message}",
                 "YouBex Player", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
