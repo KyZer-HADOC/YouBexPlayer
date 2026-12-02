@@ -235,7 +235,7 @@
                         <ListBox Grid.Row="2" x:Name="TrackList" ItemsSource="{Binding Tracks}"
                                  Background="Transparent" BorderThickness="0"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 MouseDoubleClick="TrackList_MouseDoubleClick">
+                                 PreviewMouseLeftButtonUp="TrackList_PreviewMouseLeftButtonUp">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <Grid>
