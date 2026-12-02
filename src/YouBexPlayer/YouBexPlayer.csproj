@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>YouBexPlayer</AssemblyName>
     <RootNamespace>YouBexPlayer</RootNamespace>
-    <Version>0.4.3</Version>
+    <Version>0.4.4</Version>
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationIcon>../../icon.ico</ApplicationIcon>
     <DebugType>none</DebugType>
