@@ -2,14 +2,14 @@
 
 **A Windows music player with a custom YouBex interface, powered by VLC itself.**
 
-YouBex Player keeps the custom WPF interface while delegating media decoding, audio output, playback controls, equalizer and visualization to the original VLC/libVLC engine. There is no separate PCM playback pipeline.
+YouBex Player uses VLC's native Windows audio output for the actual music. A second silent libVLC decoder supplies PCM samples to the original circular spectrum artwork; this visualizer-only callback path never replaces the main player's sound output.
 
 ## Current build
 
 - Windows x64 desktop app (WPF, .NET 8)
 - Full VLC 3.0.18 x64 runtime and original plugin set
 - VLC-native audio output and codec/demux pipeline
-- VLC GOOM audio visualization rendered in the YouBex interface through LibVLCSharp.WPF
+- A custom Avee-inspired circular spectrum visualizer fed by a silent, callback-only libVLC decoder
 - VLC-native volume, mute, equalizer, audio-track, channel and playback-speed controls
 - Audio output device selection through libVLC when the active VLC audio backend exposes device enumeration
 - Music file picker and drag-and-drop queue
@@ -17,7 +17,7 @@ YouBex Player keeps the custom WPF interface while delegating media decoding, au
 - MP3 Explorer action: **Play with YouBex Player**
 - MP3, FLAC, WAV, M4A, AAC, OGG, OPUS, WMA, AIFF, APE, MPC, ALAC and WV
 
-The app uses VLC's native audio output. It does not call `SetAudioCallbacks`, which would replace VLC's normal output path. VLC's GOOM plugin creates the visualizer video stream shown in the WPF `VideoView`.
+The main player uses VLC's native Windows audio output. A separate silent libVLC player decodes the same track into PCM callbacks for the circular spectrum only; those callbacks do not replace the main player's audio output. The interface does not embed a VLC video surface.
 
 ## Requirements
 
@@ -55,7 +55,8 @@ dotnet publish .\src\YouBexPlayer\YouBexPlayer.csproj -c Release -r win-x64 --se
 ## Credits and notices
 
 - **VLC / libVLC** — multimedia engine by the VideoLAN community. This project uses the `VideoLAN.LibVLC.Windows` 3.0.18 package. libVLC is licensed under LGPL-2.1-or-later. [VideoLAN source](https://github.com/videolan/vlc) · [VideoLAN legal information](https://docs.videolan.me/vlc-user/en/support/faq/legalconcerns.html)
-- **LibVLCSharp** and **LibVLCSharp.WPF** — .NET bindings and WPF video output by VideoLAN contributors. [Source](https://code.videolan.org/videolan/LibVLCSharp)
+- **LibVLCSharp** — .NET bindings by VideoLAN contributors. [Source](https://code.videolan.org/videolan/LibVLCSharp)
+- **Visualizer design credit:** original YouBex circular-spectrum artwork inspired by Avee Music Player's visualizer style; no Avee source code or artwork is bundled.
 
 YouBex Player is an independent UI project and is not an official VideoLAN product.
 
