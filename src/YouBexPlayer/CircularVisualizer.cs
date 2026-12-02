@@ -416,6 +416,7 @@ public sealed class CircularVisualizer : FrameworkElement
         for (int i = 0; i < result.Length; i++)
         {
             result[i] = new Particle(random.NextDouble(), random.NextDouble(),
+                random.NextDouble() * Tau,
                 0.15d + random.NextDouble() * 1.1d,
                 0.0010d + random.NextDouble() * 0.0034d,
                 0.7d + random.NextDouble() * 2.4d,
@@ -441,5 +442,5 @@ public sealed class CircularVisualizer : FrameworkElement
     }
 
     private readonly record struct Particle(
-        double X, double Y, double Speed, double Radius, double Twinkle, byte Alpha, Color Color);
+        double X, double Y, double Seed, double Speed, double Radius, double Twinkle, byte Alpha, Color Color);
 }
