@@ -6,23 +6,25 @@ using System.Windows.Media.Imaging;
 namespace YouBexPlayer;
 
 /// <summary>
-/// Audio-reactive neon energy visualizer based on the supplied video:
-/// a dark circular logo medallion, flowing plasma bands, coloured glow rings,
-/// plus a deep-space box background with particles and moving light trails.
+/// Dark, audio-reactive circular visualizer with a restrained neon plasma ring,
+/// a floating particle field and slow ambient light. The background deliberately
+/// avoids the large cartoon-like ribbons and illustrated flame shapes.
 /// </summary>
 public sealed class CircularVisualizer : FrameworkElement
 {
     private const double Tau = Math.PI * 2d;
-    private const int RingSamples = 200;
+    private const int RingSamples = 320;
 
     private static readonly Color[] Palette =
     {
-        Color.FromRgb(178, 48, 255), Color.FromRgb(255, 47, 208),
-        Color.FromRgb(77, 105, 255), Color.FromRgb(46, 220, 255),
-        Color.FromRgb(225, 82, 255), Color.FromRgb(116, 73, 255)
+        Color.FromRgb(138, 42, 255),
+        Color.FromRgb(194, 54, 255),
+        Color.FromRgb(239, 45, 216),
+        Color.FromRgb(106, 86, 255),
+        Color.FromRgb(83, 70, 210)
     };
 
-    private static readonly Particle[] Stars = CreateStars();
+    private static readonly Particle[] Particles = CreateParticles();
     private static readonly ImageSource? AppLogo = LoadLogo();
 
     private float[] _levels = new float[72];
@@ -36,7 +38,7 @@ public sealed class CircularVisualizer : FrameworkElement
         _playing = isPlaying;
 
         double average = 0d;
-        int count = Math.Min(18, _levels.Length);
+        int count = Math.Min(24, _levels.Length);
         for (int i = 0; i < count; i++)
             average += Math.Clamp(_levels[i], 0f, 1f);
         average = count == 0 ? 0d : average / count;
@@ -50,330 +52,332 @@ public sealed class CircularVisualizer : FrameworkElement
     {
         base.OnRender(dc);
 
-        double w = ActualWidth;
-        double h = ActualHeight;
-        if (w < 20d || h < 20d) return;
+        double width = ActualWidth;
+        double height = ActualHeight;
+        if (width < 20d || height < 20d)
+            return;
 
-        double size = Math.Min(w, h);
-        Point c = new(w * 0.5d, h * 0.5d);
-        double ring = size * 0.325d;
-        double disc = size * 0.225d;
-        double beat = _playing ? _energy : 0.018d;
+        double size = Math.Min(width, height);
+        Point center = new(width * 0.5d, height * 0.5d);
+        double ringRadius = size * 0.325d;
+        double discRadius = size * 0.225d;
+        double beat = _playing ? _energy : 0.012d;
 
-        DrawBackground(dc, w, h, size);
-        DrawEdgeTrails(dc, w, h, size);
-        DrawAura(dc, c, ring, size, beat);
-        DrawRings(dc, c, ring, size, beat);
-        DrawPlasmaBands(dc, c, ring, size, beat);
-        DrawFlames(dc, c, ring, size, beat);
-        DrawMedallion(dc, c, disc, size, beat);
-        DrawOrbitDust(dc, c, ring, size);
+        DrawBackground(dc, width, height, size, center);
+        DrawParticleField(dc, width, height, size);
+        DrawAmbientLights(dc, width, height, size);
+        DrawOuterAura(dc, center, ringRadius, size, beat);
+        DrawAudioRing(dc, center, ringRadius, size, beat);
+        DrawOrbitSparks(dc, center, ringRadius, size);
+        DrawMedallion(dc, center, discRadius, size, beat);
     }
 
-    private void DrawBackground(DrawingContext dc, double w, double h, double size)
+    private void DrawBackground(DrawingContext dc, double width, double height, double size, Point center)
     {
-        var bg = new LinearGradientBrush
-        {
-            StartPoint = new Point(0d, 0d),
-            EndPoint = new Point(1d, 1d)
-        };
-        bg.GradientStops.Add(new GradientStop(Color.FromRgb(2, 3, 12), 0d));
-        bg.GradientStops.Add(new GradientStop(Color.FromRgb(10, 5, 27), 0.38d));
-        bg.GradientStops.Add(new GradientStop(Color.FromRgb(4, 8, 23), 0.72d));
-        bg.GradientStops.Add(new GradientStop(Color.FromRgb(3, 2, 11), 1d));
-        dc.DrawRectangle(bg, null, new Rect(0, 0, w, h));
+        dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(2, 2, 6)), null,
+            new Rect(0d, 0d, width, height));
 
-        Glow(dc, new Point(w * 0.13d, h * 0.16d), size * 0.62d, Color.FromArgb(55, 91, 60, 255));
-        Glow(dc, new Point(w * 0.88d, h * 0.72d), size * 0.58d, Color.FromArgb(42, 15, 175, 255));
-        Glow(dc, new Point(w * 0.52d, h * 0.96d), size * 0.54d, Color.FromArgb(39, 245, 35, 195));
+        // Very low-contrast moving nebula haze: the stage stays almost black.
+        double driftX = Math.Sin(_phase * 0.13d);
+        double driftY = Math.Cos(_phase * 0.10d);
+        DrawGlow(dc,
+            new Point(width * (0.27d + driftX * 0.055d), height * (0.34d + driftY * 0.035d)),
+            size * 0.74d, Color.FromArgb(26, 93, 27, 190));
+        DrawGlow(dc,
+            new Point(width * (0.78d - driftY * 0.045d), height * (0.69d + driftX * 0.04d)),
+            size * 0.62d, Color.FromArgb(20, 38, 31, 156));
+        DrawGlow(dc,
+            new Point(width * 0.50d, height * (0.53d + Math.Sin(_phase * 0.08d) * 0.025d)),
+            size * 0.48d, Color.FromArgb(16, 143, 23, 198));
 
-        var shade = new RadialGradientBrush
+        // Dark vignette keeps the eye on the central circular visualizer.
+        var vignette = new RadialGradientBrush
         {
             Center = new Point(0.5d, 0.5d),
             GradientOrigin = new Point(0.5d, 0.5d),
-            RadiusX = 0.76d,
-            RadiusY = 0.88d
+            RadiusX = 0.72d,
+            RadiusY = 0.90d
         };
-        shade.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.22d));
-        shade.GradientStops.Add(new GradientStop(Color.FromArgb(38, 0, 0, 10), 0.72d));
-        shade.GradientStops.Add(new GradientStop(Color.FromArgb(180, 0, 0, 9), 1d));
-        dc.DrawRectangle(shade, null, new Rect(0, 0, w, h));
+        vignette.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.18d));
+        vignette.GradientStops.Add(new GradientStop(Color.FromArgb(18, 0, 0, 4), 0.58d));
+        vignette.GradientStops.Add(new GradientStop(Color.FromArgb(188, 0, 0, 4), 1d));
+        dc.DrawRectangle(vignette, null, new Rect(0d, 0d, width, height));
+    }
 
-        foreach (Particle p in Stars)
+    private void DrawParticleField(DrawingContext dc, double width, double height, double size)
+    {
+        for (int i = 0; i < Particles.Length; i++)
         {
-            double x = (p.X + _phase * p.Speed * 0.018d) % 1d;
-            if (x < 0d) x += 1d;
-            double y = p.Y + Math.Sin(_phase * 0.4d + p.Seed) * 0.006d;
+            Particle particle = Particles[i];
+
+            double x = particle.X + _phase * particle.Speed * 0.0022d;
+            x -= Math.Floor(x);
+
+            double y = particle.Y
+                + Math.Sin(_phase * particle.Twinkle + particle.Seed) * particle.Drift
+                + _phase * particle.Speed * 0.00012d;
             y -= Math.Floor(y);
-            double twinkle = 0.3d + 0.7d * (0.5d + 0.5d * Math.Sin(_phase * p.Twinkle + p.Seed));
-            byte alpha = (byte)Math.Clamp(p.Alpha * twinkle, 8d, 175d);
-            double r = size * p.Radius;
-            dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(alpha, p.Color.R, p.Color.G, p.Color.B)),
-                null, new Point(x * w, y * h), r, r);
+
+            double twinkle = 0.18d + 0.82d *
+                (0.5d + 0.5d * Math.Sin(_phase * particle.Twinkle + particle.Seed));
+            byte alpha = (byte)Math.Clamp(particle.Alpha * twinkle, 5d, 112d);
+            double radius = size * particle.Radius;
+            Point point = new(x * width, y * height);
+
+            if (i % 19 == 0)
+            {
+                // A few tiny drifting star streaks, not thick decorative ribbons.
+                double streak = size * (0.006d + particle.Radius * 1.6d);
+                var pen = new Pen(
+                    new SolidColorBrush(Color.FromArgb((byte)(alpha * 0.48d),
+                        particle.Color.R, particle.Color.G, particle.Color.B)),
+                    Math.Max(0.55d, size * 0.0014d))
+                {
+                    StartLineCap = PenLineCap.Round,
+                    EndLineCap = PenLineCap.Round
+                };
+                dc.DrawLine(pen, point,
+                    new Point(point.X - streak, point.Y + streak * 0.32d));
+            }
+
+            dc.DrawEllipse(
+                new SolidColorBrush(Color.FromArgb(alpha,
+                    particle.Color.R, particle.Color.G, particle.Color.B)),
+                null, point, radius, radius);
         }
     }
 
-    private void DrawEdgeTrails(DrawingContext dc, double w, double h, double size)
+    private void DrawAmbientLights(DrawingContext dc, double width, double height, double size)
     {
-        double a = Math.Sin(_phase * 0.72d);
-        double b = Math.Cos(_phase * 0.58d);
-        double d = Math.Sin(_phase * 0.43d + 1.4d);
-        double thick = size * (0.035d + _energy * 0.05d);
-
-        CubicGlow(dc,
-            new Point(-w * 0.08d, h * (0.20d + a * 0.05d)),
-            new Point(w * 0.12d, h * (0.01d + b * 0.05d)),
-            new Point(w * 0.28d, h * (0.36d + d * 0.08d)),
-            new Point(w * 0.54d, h * (0.12d + a * 0.07d)),
-            Palette[1], Palette[0], thick);
-
-        CubicGlow(dc,
-            new Point(w * 0.53d, h * (0.88d + b * 0.05d)),
-            new Point(w * 0.70d, h * (0.58d + a * 0.08d)),
-            new Point(w * 0.88d, h * (1.02d + d * 0.04d)),
-            new Point(w * 1.08d, h * (0.78d + b * 0.08d)),
-            Palette[3], Palette[2], thick * 1.05d);
-
-        CubicGlow(dc,
-            new Point(w * (0.92d + a * 0.04d), h * 0.15d),
-            new Point(w * (0.70d + b * 0.06d), h * 0.30d),
-            new Point(w * (0.95d + d * 0.05d), h * 0.49d),
-            new Point(w * 1.08d, h * 0.60d),
-            Palette[0], Palette[4], thick * 0.62d);
-
-        CubicGlow(dc,
-            new Point(-w * 0.06d, h * 0.79d),
-            new Point(w * 0.13d, h * (0.57d + b * 0.06d)),
-            new Point(w * 0.18d, h * (0.98d + a * 0.04d)),
-            new Point(w * 0.40d, h * 1.08d),
-            Palette[2], Palette[1], thick * 0.60d);
-    }
-
-    private static void CubicGlow(
-        DrawingContext dc, Point p0, Point p1, Point p2, Point p3,
-        Color first, Color second, double thickness)
-    {
-        var path = new StreamGeometry();
-        using (var ctx = path.Open())
+        // Small floating points of light give the backdrop depth without
+        // filling it with large cartoon shapes.
+        for (int i = 0; i < 12; i++)
         {
-            ctx.BeginFigure(p0, false, false);
-            ctx.BezierTo(p1, p2, p3, true, false);
+            double phase = _phase * (0.10d + (i % 4) * 0.025d) + i * 1.73d;
+            double x = 0.08d + (i * 0.173d) % 0.84d;
+            double y = 0.16d + (i * 0.291d) % 0.68d;
+            x += Math.Sin(phase) * 0.022d;
+            y += Math.Cos(phase * 0.83d) * 0.026d;
+
+            Color color = Palette[i % Palette.Length];
+            byte alpha = (byte)(9d + 10d * (0.5d + 0.5d * Math.Sin(phase)));
+            double radius = size * (0.012d + (i % 3) * 0.004d);
+            DrawGlow(dc, new Point(x * width, y * height), radius * 2.2d,
+                Color.FromArgb(alpha, color.R, color.G, color.B));
         }
-
-        dc.DrawGeometry(null,
-            new Pen(new SolidColorBrush(Color.FromArgb(24, second.R, second.G, second.B)), thickness * 3.2d), path);
-        dc.DrawGeometry(null,
-            new Pen(new SolidColorBrush(Color.FromArgb(54, first.R, first.G, first.B)), thickness * 1.7d), path);
-        var core = new LinearGradientBrush(first, second, 18d) { Opacity = 0.56d };
-        dc.DrawGeometry(null, new Pen(core, Math.Max(1d, thickness * 0.55d))
-        {
-            StartLineCap = PenLineCap.Round,
-            EndLineCap = PenLineCap.Round
-        }, path);
     }
 
-    private void DrawAura(DrawingContext dc, Point c, double radius, double size, double beat)
+    private void DrawOuterAura(DrawingContext dc, Point center, double radius, double size, double beat)
     {
-        var aura = new RadialGradientBrush
-        {
-            Center = new Point(0.5d, 0.5d),
-            GradientOrigin = new Point(0.5d, 0.5d),
-            RadiusX = 0.5d,
-            RadiusY = 0.5d
-        };
-        aura.GradientStops.Add(new GradientStop(Color.FromArgb(0, 180, 30, 255), 0d));
-        aura.GradientStops.Add(new GradientStop(Color.FromArgb(20, 154, 45, 255), 0.54d));
-        aura.GradientStops.Add(new GradientStop(Color.FromArgb(33, 225, 35, 206), 0.74d));
-        aura.GradientStops.Add(new GradientStop(Color.FromArgb(0, 48, 183, 255), 1d));
-        dc.DrawEllipse(aura, null, c, radius * (1.58d + beat * 0.15d), radius * (1.58d + beat * 0.15d));
-        Glow(dc, c, radius * 1.28d,
-            Color.FromArgb((byte)Math.Clamp(44d + beat * 70d, 44d, 115d), 192, 39, 255));
+        double pulse = 1d + Math.Sin(_phase * 0.75d) * 0.012d + beat * 0.045d;
+        DrawGlow(dc, center, radius * (1.82d * pulse),
+            Color.FromArgb((byte)Math.Clamp(18d + beat * 38d, 18d, 62d), 131, 35, 255));
+        DrawGlow(dc, center, radius * (1.30d * pulse),
+            Color.FromArgb((byte)Math.Clamp(20d + beat * 48d, 20d, 76d), 205, 36, 240));
     }
 
-    private void DrawRings(DrawingContext dc, Point c, double radius, double size, double beat)
+    private void DrawAudioRing(DrawingContext dc, Point center, double radius, double size, double beat)
     {
-        Geometry wave = WavePath(c, radius, size, beat, 0d);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(30, 174, 37, 255)), size * 0.085d), wave);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(42, 255, 48, 218)), size * 0.043d), wave);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(115, 88, 105, 255)), size * 0.014d), wave);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(220, 239, 76, 255)), Math.Max(1.6d, size * 0.006d)), wave);
+        Geometry wave = CreateWaveRing(center, radius, size, beat, 0d);
+        Geometry inner = CreateWaveRing(center, radius * 0.925d, size, beat * 0.35d, 1.7d);
+        Geometry outer = CreateWaveRing(center, radius * 1.075d, size, beat * 0.55d, 3.2d);
 
-        Geometry inner = WavePath(c, radius * 0.91d, size, beat * 0.45d, 1.1d);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(52, 69, 126, 255)), size * 0.022d), inner);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(115, 185, 68, 255)), Math.Max(1d, size * 0.003d)), inner);
+        DrawRingStroke(dc, outer,
+            Color.FromArgb(34, 124, 68, 255), Math.Max(2d, size * 0.018d));
+        DrawRingStroke(dc, outer,
+            Color.FromArgb(82, 149, 72, 255), Math.Max(0.9d, size * 0.003d));
 
-        Geometry outer = WavePath(c, radius * 1.16d, size, beat * 0.7d, 2.4d);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(34, 34, 173, 255)), size * 0.031d), outer);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(85, 54, 199, 255)), Math.Max(1d, size * 0.0025d)), outer);
+        DrawRingStroke(dc, wave,
+            Color.FromArgb((byte)Math.Clamp(30d + beat * 45d, 30d, 78d), 174, 34, 255),
+            size * (0.050d + beat * 0.035d));
+        DrawRingStroke(dc, wave,
+            Color.FromArgb(135, 185, 48, 255), size * 0.014d);
+        DrawRingStroke(dc, wave,
+            Color.FromArgb(238, 220, 151, 255), Math.Max(1.15d, size * 0.0033d));
+
+        DrawRingStroke(dc, inner,
+            Color.FromArgb(28, 222, 44, 230), size * 0.012d);
+        DrawRingStroke(dc, inner,
+            Color.FromArgb(95, 166, 91, 255), Math.Max(0.8d, size * 0.0023d));
+
+        // Fine animated arcs circle the outside of the waveform.
+        for (int i = 0; i < 5; i++)
+        {
+            double start = _phase * (i % 2 == 0 ? 0.12d : -0.095d) + i * Tau / 5d;
+            DrawArc(dc, center, radius * (1.125d + i * 0.012d),
+                start, 0.23d + (i % 2) * 0.08d,
+                Palette[i % Palette.Length],
+                Math.Max(0.9d, size * 0.0030d),
+                (byte)(72 + 35 * (0.5d + 0.5d * Math.Sin(_phase + i))));
+        }
     }
 
-    private Geometry WavePath(Point c, double radius, double size, double beat, double offset)
+    private Geometry CreateWaveRing(Point center, double radius, double size, double beat, double offset)
     {
         var geometry = new StreamGeometry();
-        using (var ctx = geometry.Open())
+        using (var context = geometry.Open())
         {
             for (int i = 0; i <= RingSamples; i++)
             {
                 double angle = Tau * i / RingSamples;
-                double level = SpectrumAt(angle + offset * 0.21d);
-                double bass = SpectrumAt(angle * 0.72d + offset + 1.4d);
-                double wobble = Math.Sin(angle * 3d + _phase * 0.72d + offset) * 0.012d
-                              + Math.Sin(angle * 7d - _phase * 0.46d + offset) * 0.006d;
-                double r = radius + wobble * size
-                         + (level * 0.060d + bass * 0.028d + beat * 0.10d) * size;
-                Point point = new(c.X + Math.Cos(angle) * r, c.Y + Math.Sin(angle) * r);
-                if (i == 0) ctx.BeginFigure(point, false, false);
-                else ctx.LineTo(point, true, false);
+                double low = SpectrumAt(angle + offset * 0.18d);
+                double high = SpectrumAt(angle * 1.43d + offset + 0.8d);
+                double organic = Math.Sin(angle * 3d + _phase * 0.52d + offset) * size * 0.0032d
+                    + Math.Sin(angle * 7d - _phase * 0.38d + offset) * size * 0.0018d;
+                double audio = (low * 0.050d + high * 0.018d + beat * 0.028d) * size;
+                double r = radius + organic + audio;
+                Point point = new(
+                    center.X + Math.Cos(angle) * r,
+                    center.Y + Math.Sin(angle) * r);
+
+                if (i == 0)
+                    context.BeginFigure(point, false, true);
+                else
+                    context.LineTo(point, true, false);
             }
         }
+
+        geometry.Freeze();
         return geometry;
     }
 
-    private void DrawPlasmaBands(DrawingContext dc, Point c, double radius, double size, double beat)
+    private static void DrawRingStroke(DrawingContext dc, Geometry geometry, Color color, double thickness)
     {
-        Band(dc, c, radius * 1.08d, -2.82d + _phase * 0.52d, 1.42d,
-            size * (0.050d + beat * 0.105d), size, 0.9d, Palette[1], Palette[0]);
-        Band(dc, c, radius * 1.12d, -0.48d - _phase * 0.37d, 1.36d,
-            size * (0.038d + beat * 0.085d), size, 1.7d, Palette[3], Palette[2]);
-        Band(dc, c, radius * 1.035d, 1.20d + _phase * 0.31d, 1.24d,
-            size * (0.046d + beat * 0.092d), size, 2.8d, Palette[4], Palette[1]);
-        Band(dc, c, radius * 1.10d, 2.88d - _phase * 0.43d, 1.18d,
-            size * (0.034d + beat * 0.078d), size, 3.6d, Palette[2], Palette[0]);
-        Band(dc, c, radius * 1.25d, 4.18d + _phase * 0.26d, 0.82d,
-            size * (0.025d + beat * 0.070d), size, 4.5d, Palette[0], Palette[3]);
+        var pen = new Pen(new SolidColorBrush(color), Math.Max(0.6d, thickness))
+        {
+            StartLineCap = PenLineCap.Round,
+            EndLineCap = PenLineCap.Round,
+            LineJoin = PenLineJoin.Round
+        };
+        dc.DrawGeometry(null, pen, geometry);
     }
 
-    private void Band(
-        DrawingContext dc, Point c, double baseR, double start, double sweep,
-        double width, double size, double offset, Color first, Color second)
+    private static void DrawArc(
+        DrawingContext dc, Point center, double radius, double start, double sweep,
+        Color color, double thickness, byte alpha)
     {
-        const int n = 64;
-        var outside = new Point[n + 1];
-        var inside = new Point[n + 1];
-
-        for (int i = 0; i <= n; i++)
+        const int samples = 24;
+        var path = new StreamGeometry();
+        using (var context = path.Open())
         {
-            double t = (double)i / n;
-            double angle = start + sweep * t;
-            double level = SpectrumAt(angle * 1.25d + offset);
-            double envelope = Math.Pow(Math.Sin(Math.PI * t), 0.62d);
-            double wave = Math.Sin(angle * 2.7d + _phase * 0.94d + offset) * size * 0.022d;
-            double r = baseR + wave + level * size * 0.085d;
-            double half = width * envelope * (0.65d + level * 0.8d) * 0.5d;
-            outside[i] = new Point(c.X + Math.Cos(angle) * (r + half), c.Y + Math.Sin(angle) * (r + half));
-            inside[i] = new Point(c.X + Math.Cos(angle) * (r - half), c.Y + Math.Sin(angle) * (r - half));
+            for (int i = 0; i <= samples; i++)
+            {
+                double angle = start + sweep * i / samples;
+                Point point = new(
+                    center.X + Math.Cos(angle) * radius,
+                    center.Y + Math.Sin(angle) * radius);
+                if (i == 0)
+                    context.BeginFigure(point, false, false);
+                else
+                    context.LineTo(point, true, false);
+            }
         }
 
-        var shape = new StreamGeometry();
-        using (var ctx = shape.Open())
+        var pen = new Pen(new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B)), thickness)
         {
-            ctx.BeginFigure(outside[0], true, true);
-            for (int i = 1; i < outside.Length; i++) ctx.LineTo(outside[i], true, true);
-            for (int i = inside.Length - 1; i >= 0; i--) ctx.LineTo(inside[i], true, true);
-        }
-
-        var glow = new LinearGradientBrush(
-            Color.FromArgb(38, second.R, second.G, second.B),
-            Color.FromArgb(42, first.R, first.G, first.B), 25d);
-        dc.DrawGeometry(glow, null, shape);
-        dc.DrawGeometry(new LinearGradientBrush(first, second, 25d) { Opacity = 0.90d }, null, shape);
-        dc.DrawGeometry(null,
-            new Pen(new SolidColorBrush(Color.FromArgb(195, 242, 225, 255)), Math.Max(1d, size * 0.0035d)), shape);
+            StartLineCap = PenLineCap.Round,
+            EndLineCap = PenLineCap.Round,
+            LineJoin = PenLineJoin.Round
+        };
+        dc.DrawGeometry(null, pen, path);
     }
 
-    private void DrawFlames(DrawingContext dc, Point c, double radius, double size, double beat)
+    private void DrawOrbitSparks(DrawingContext dc, Point center, double radius, double size)
     {
-        for (int i = 0; i < 7; i++)
+        for (int i = 0; i < 34; i++)
         {
-            double angle = Tau * i / 7d + _phase * (i % 2 == 0 ? 0.22d : -0.17d);
-            double level = SpectrumAt(angle * 1.8d + i);
-            double reach = size * (0.055d + level * 0.075d + beat * 0.08d);
-            double r = radius * 1.12d;
-            double side = i % 2 == 0 ? 1d : -1d;
-            Point from = new(c.X + Math.Cos(angle) * r, c.Y + Math.Sin(angle) * r);
-            Point cp1 = new(c.X + Math.Cos(angle + side * 0.23d) * (r + reach * 0.38d),
-                c.Y + Math.Sin(angle + side * 0.23d) * (r + reach * 0.38d));
-            Point cp2 = new(c.X + Math.Cos(angle - side * 0.16d) * (r + reach * 0.92d),
-                c.Y + Math.Sin(angle - side * 0.16d) * (r + reach * 0.92d));
-            double endAngle = angle + Math.Sin(_phase + i) * 0.08d;
-            Point to = new(c.X + Math.Cos(endAngle) * (r + reach), c.Y + Math.Sin(endAngle) * (r + reach));
-            CubicGlow(dc, from, cp1, cp2, to, Palette[i % Palette.Length],
-                Palette[(i + 2) % Palette.Length], size * (0.018d + beat * 0.030d));
+            double baseAngle = Tau * i / 34d;
+            double angle = baseAngle + _phase * (i % 2 == 0 ? 0.085d : -0.070d);
+            double radialDrift = Math.Sin(_phase * 0.62d + i * 1.9d) * size * 0.004d;
+            double r = radius * (1.19d + 0.075d * Math.Sin(_phase * 0.35d + i)) + radialDrift;
+            Point point = new(
+                center.X + Math.Cos(angle) * r,
+                center.Y + Math.Sin(angle) * r);
+
+            Color color = Palette[(i + 1) % Palette.Length];
+            byte alpha = (byte)(22d + 64d *
+                (0.5d + 0.5d * Math.Sin(_phase * 0.9d + i * 0.8d)));
+            double dot = size * (0.0022d + (i % 4) * 0.00065d);
+
+            if (i % 6 == 0)
+                DrawGlow(dc, point, dot * 7d,
+                    Color.FromArgb((byte)(alpha * 0.45d), color.R, color.G, color.B));
+
+            dc.DrawEllipse(
+                new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B)),
+                null, point, dot, dot);
         }
     }
 
-    private void DrawMedallion(DrawingContext dc, Point c, double radius, double size, double beat)
+    private void DrawMedallion(DrawingContext dc, Point center, double radius, double size, double beat)
     {
-        double outer = radius * (1d + beat * 0.025d);
-        Glow(dc, c, outer * 1.32d,
-            Color.FromArgb((byte)Math.Clamp(45d + beat * 85d, 45d, 120d), 189, 40, 255));
+        double outer = radius * (1d + beat * 0.018d);
+        DrawGlow(dc, center, outer * 1.30d,
+            Color.FromArgb((byte)Math.Clamp(34d + beat * 58d, 34d, 88d), 151, 38, 255));
 
-        dc.DrawEllipse(new RadialGradientBrush(Color.FromRgb(19, 11, 38), Color.FromRgb(2, 2, 10)),
-            new Pen(new SolidColorBrush(Color.FromArgb(205, 160, 67, 255)), size * 0.006d), c, outer, outer);
+        dc.DrawEllipse(
+            new RadialGradientBrush(Color.FromRgb(10, 8, 20), Color.FromRgb(1, 1, 5)),
+            new Pen(new SolidColorBrush(Color.FromArgb(205, 122, 53, 205)),
+                Math.Max(1.15d, size * 0.0042d)),
+            center, outer, outer);
+
         dc.DrawEllipse(null,
-            new Pen(new SolidColorBrush(Color.FromArgb(110, 40, 210, 255)), Math.Max(1d, size * 0.003d)),
-            c, outer * 0.92d, outer * 0.92d);
+            new Pen(new SolidColorBrush(Color.FromArgb(90, 116, 73, 255)),
+                Math.Max(0.8d, size * 0.0022d)),
+            center, outer * 0.93d, outer * 0.93d);
+
         dc.DrawEllipse(null,
-            new Pen(new SolidColorBrush(Color.FromArgb(115, 239, 53, 218)), Math.Max(1d, size * 0.0025d)),
-            c, outer * 0.84d, outer * 0.84d);
+            new Pen(new SolidColorBrush(Color.FromArgb(80, 214, 54, 225)),
+                Math.Max(0.7d, size * 0.0017d)),
+            center, outer * 0.84d, outer * 0.84d);
 
         double inner = outer * 0.77d;
-        dc.DrawEllipse(new RadialGradientBrush(Color.FromRgb(16, 12, 35), Color.FromRgb(1, 2, 9)),
-            new Pen(new SolidColorBrush(Color.FromArgb(155, 108, 78, 196)), Math.Max(1d, size * 0.0025d)),
-            c, inner, inner);
+        dc.DrawEllipse(
+            new RadialGradientBrush(Color.FromRgb(7, 6, 15), Color.FromRgb(0, 0, 3)),
+            new Pen(new SolidColorBrush(Color.FromArgb(145, 69, 51, 111)),
+                Math.Max(0.8d, size * 0.0021d)),
+            center, inner, inner);
 
-        for (int i = 1; i <= 4; i++)
+        for (int i = 1; i <= 3; i++)
         {
-            double r = inner * (0.40d + i * 0.115d);
-            dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb((byte)(18 + i * 6), 131, 82, 220)),
-                Math.Max(0.55d, size * 0.0012d)), c, r, r);
+            double r = inner * (0.48d + i * 0.13d);
+            dc.DrawEllipse(null,
+                new Pen(new SolidColorBrush(Color.FromArgb((byte)(13 + i * 9), 125, 79, 189)),
+                    Math.Max(0.5d, size * 0.0010d)),
+                center, r, r);
         }
 
         if (AppLogo is not null)
         {
             double logoSize = inner * 1.10d;
-            dc.PushClip(new EllipseGeometry(c, inner * 0.83d, inner * 0.83d));
-            dc.DrawImage(AppLogo, new Rect(c.X - logoSize * 0.5d, c.Y - logoSize * 0.5d, logoSize, logoSize));
+            dc.PushClip(new EllipseGeometry(center, inner * 0.82d, inner * 0.82d));
+            dc.DrawImage(AppLogo, new Rect(
+                center.X - logoSize * 0.5d,
+                center.Y - logoSize * 0.5d,
+                logoSize, logoSize));
             dc.Pop();
         }
         else
         {
-            CenterText(dc, "YB", c, inner * 0.58d, FontWeights.Bold,
-                new SolidColorBrush(Color.FromRgb(239, 218, 255)));
-            CenterText(dc, "YOUBEX PLAYER", new Point(c.X, c.Y + inner * 0.44d),
-                inner * 0.085d, FontWeights.SemiBold,
-                new SolidColorBrush(Color.FromRgb(226, 106, 255)));
+            DrawCenterText(dc, "YB", center, inner * 0.58d,
+                new SolidColorBrush(Color.FromRgb(226, 208, 255)));
         }
 
-        dc.DrawEllipse(null,
-            new Pen(new SolidColorBrush(Color.FromArgb(180, 221, 82, 255)), Math.Max(1.2d, size * 0.003d)),
-            c, inner * 0.91d, inner * 0.91d);
-
-        for (int i = 0; i < 5; i++)
+        // Tiny orbiting indicators, not cartoon flame/wing graphics.
+        for (int i = 0; i < 4; i++)
         {
-            double a = _phase * (i % 2 == 0 ? 0.14d : -0.11d) + i * Tau / 5d;
-            double r = inner * 0.96d;
-            Point p = new(c.X + Math.Cos(a) * r, c.Y + Math.Sin(a) * r);
-            dc.DrawEllipse(new SolidColorBrush(Palette[i % Palette.Length]), null, p,
-                size * 0.006d, size * 0.006d);
+            double angle = _phase * (i % 2 == 0 ? 0.12d : -0.10d) + i * Tau / 4d;
+            double r = inner * 0.95d;
+            Point point = new(
+                center.X + Math.Cos(angle) * r,
+                center.Y + Math.Sin(angle) * r);
+            Color color = Palette[i % Palette.Length];
+            dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(170, color.R, color.G, color.B)),
+                null, point, size * 0.004d, size * 0.004d);
         }
     }
 
-    private void DrawOrbitDust(DrawingContext dc, Point c, double radius, double size)
-    {
-        for (int i = 0; i < 28; i++)
-        {
-            double a = Tau * i / 28d + _phase * (i % 2 == 0 ? 0.12d : -0.10d);
-            double r = radius * (1.36d + 0.11d * Math.Sin(_phase * 0.8d + i));
-            Point p = new(c.X + Math.Cos(a) * r, c.Y + Math.Sin(a) * r);
-            Color color = Palette[(i + 2) % Palette.Length];
-            byte alpha = (byte)(40d + 70d * (0.5d + 0.5d * Math.Sin(_phase + i)));
-            dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B)),
-                null, p, size * 0.003d, size * 0.003d);
-        }
-    }
-
-    private void Glow(DrawingContext dc, Point c, double radius, Color color)
+    private static void DrawGlow(DrawingContext dc, Point center, double radius, Color color)
     {
         var brush = new RadialGradientBrush
         {
@@ -383,46 +387,67 @@ public sealed class CircularVisualizer : FrameworkElement
             RadiusY = 0.5d
         };
         brush.GradientStops.Add(new GradientStop(Color.FromArgb(color.A, color.R, color.G, color.B), 0d));
-        brush.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(color.A * 0.45d), color.R, color.G, color.B), 0.58d));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(color.A * 0.40d), color.R, color.G, color.B), 0.56d));
         brush.GradientStops.Add(new GradientStop(Color.FromArgb(0, color.R, color.G, color.B), 1d));
-        dc.DrawEllipse(brush, null, c, radius, radius);
+        dc.DrawEllipse(brush, null, center, radius, radius);
     }
 
     private double SpectrumAt(double angle)
     {
-        if (_levels.Length == 0) return 0d;
-        double a = angle % Tau;
-        if (a < 0d) a += Tau;
-        double p = a / Tau * _levels.Length;
-        int i0 = (int)p % _levels.Length;
-        int i1 = (i0 + 1) % _levels.Length;
-        double t = p - Math.Floor(p);
-        return Math.Clamp((_levels[i0] * (1d - t) + _levels[i1] * t) * 1.55d, 0d, 1d);
+        if (_levels.Length == 0)
+            return 0d;
+
+        double normalized = angle % Tau;
+        if (normalized < 0d)
+            normalized += Tau;
+
+        double position = normalized / Tau * _levels.Length;
+        int index0 = (int)position % _levels.Length;
+        int index1 = (index0 + 1) % _levels.Length;
+        double fraction = position - Math.Floor(position);
+
+        return Math.Clamp(
+            (_levels[index0] * (1d - fraction) + _levels[index1] * fraction) * 1.55d,
+            0d, 1d);
     }
 
-    private static void CenterText(
-        DrawingContext dc, string value, Point center, double size, FontWeight weight, Brush brush)
+    private static void DrawCenterText(
+        DrawingContext dc, string value, Point center, double size, Brush brush)
     {
-        var text = new FormattedText(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, weight, FontStretches.Normal),
-            size, brush, 1d);
-        dc.DrawText(text, new Point(center.X - text.Width / 2d, center.Y - text.Height / 2d));
+        var text = new FormattedText(
+            value,
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal,
+                FontWeights.Bold, FontStretches.Normal),
+            size,
+            brush,
+            1d);
+
+        dc.DrawText(text, new Point(
+            center.X - text.Width / 2d,
+            center.Y - text.Height / 2d));
     }
 
-    private static Particle[] CreateStars()
+    private static Particle[] CreateParticles()
     {
         var random = new Random(82417);
-        var result = new Particle[190];
+        var result = new Particle[260];
+
         for (int i = 0; i < result.Length; i++)
         {
-            result[i] = new Particle(random.NextDouble(), random.NextDouble(),
+            result[i] = new Particle(
+                random.NextDouble(),
+                random.NextDouble(),
                 random.NextDouble() * Tau,
-                0.15d + random.NextDouble() * 1.1d,
-                0.0010d + random.NextDouble() * 0.0034d,
-                0.7d + random.NextDouble() * 2.4d,
-                (byte)(22 + random.Next(78)),
+                0.22d + random.NextDouble() * 1.25d,
+                0.00065d + random.NextDouble() * 0.0022d,
+                0.18d + random.NextDouble() * 0.68d,
+                0.55d + random.NextDouble() * 1.8d,
+                (byte)(15 + random.Next(66)),
                 Palette[random.Next(Palette.Length)]);
         }
+
         return result;
     }
 
@@ -430,17 +455,36 @@ public sealed class CircularVisualizer : FrameworkElement
     {
         try
         {
-            var image = new BitmapImage();
-            image.BeginInit();
-            image.UriSource = new Uri("pack://application:,,,/YouBexPlayer;component/Assets/AppIcon.ico", UriKind.Absolute);
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.EndInit();
-            image.Freeze();
-            return image;
+            Uri uri = new(
+                "pack://application:,,,/YouBexPlayer;component/Assets/AppIcon.ico",
+                UriKind.Absolute);
+
+            BitmapDecoder decoder = BitmapDecoder.Create(
+                uri,
+                BitmapCreateOptions.PreservePixelFormat,
+                BitmapCacheOption.OnLoad);
+
+            BitmapFrame? frame = decoder.Frames
+                .OrderByDescending(item => item.PixelWidth * item.PixelHeight)
+                .FirstOrDefault();
+
+            frame?.Freeze();
+            return frame;
         }
-        catch { return null; }
+        catch
+        {
+            return null;
+        }
     }
 
     private readonly record struct Particle(
-        double X, double Y, double Seed, double Speed, double Radius, double Twinkle, byte Alpha, Color Color);
+        double X,
+        double Y,
+        double Seed,
+        double Speed,
+        double Radius,
+        double Drift,
+        double Twinkle,
+        byte Alpha,
+        Color Color);
 }
