@@ -2,6 +2,7 @@ using LibVLCSharp.Shared;
 using Microsoft.Win32;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -16,6 +17,8 @@ public partial class MainWindow : Window
         ".wma", ".aiff", ".aif", ".ape", ".mpc", ".alac", ".wv"
     };
 
+    private readonly AudioSpectrumAnalyzer _spectrum = new();
+    private int _visualizerPcmLogged;
     private readonly DispatcherTimer _uiTimer = new()
     {
         Interval = TimeSpan.FromMilliseconds(33)
@@ -24,10 +27,11 @@ public partial class MainWindow : Window
     private LibVLC? _libVlc;
     private MediaPlayer? _mediaPlayer;
     private Media? _currentMedia;
+    private MediaPlayer? _visualizerPlayer;
+    private Media? _visualizerMedia;
     private int _currentTrackIndex = -1;
     private bool _isSeeking;
     private bool _playerReady;
-    private bool _voutLogged;
     private bool _shuffleEnabled;
     private bool _isMuted;
     private RepeatMode _repeatMode = RepeatMode.Off;
@@ -40,7 +44,6 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = this;
 
-        VisualizerView.Loaded += VisualizerView_Loaded;
         _uiTimer.Tick += UiTimer_Tick;
     }
 
@@ -90,16 +93,6 @@ public partial class MainWindow : Window
                 audioOutputDirectory);
         }
 
-        string? goomPlugin = Directory
-            .EnumerateFiles(pluginDirectory, "libgoom_plugin.dll", SearchOption.AllDirectories)
-            .FirstOrDefault();
-        if (goomPlugin is null)
-        {
-            throw new FileNotFoundException(
-                "The VLC GOOM visualization plugin is missing. The full VLC plugin set is required.",
-                Path.Combine(pluginDirectory, "visualization", "libgoom_plugin.dll"));
-        }
-
         Core.Initialize(vlcDirectory);
         App.WriteLog("VLC CORE INITIALIZED: " + vlcDirectory);
 
@@ -109,10 +102,7 @@ public partial class MainWindow : Window
         {
             $"--plugin-path={pluginDirectory}",
             "--quiet",
-            "--no-video-title-show",
-            "--audio-visual=goom",
-            "--goom-width=900",
-            "--goom-height=520"
+            "--no-video-title-show"
         };
 
         // CI can exercise the complete VLC decode + visualization pipeline
@@ -139,19 +129,55 @@ public partial class MainWindow : Window
         _mediaPlayer.EncounteredError += (_, _) =>
             App.WriteLog("VLC REPORTED A MEDIA PLAYBACK ERROR.");
 
-        if (VisualizerView.IsLoaded)
-            VisualizerView.MediaPlayer = _mediaPlayer;
+        // Decoder-only VLC player: its callbacks feed the ring visualizer;
+        // only the primary player above is allowed to output system audio.
+        _visualizerPlayer = new MediaPlayer(_libVlc);
+        _visualizerPlayer.SetAudioFormat("S16N", 48000, 2);
+        _visualizerPlayer.SetAudioCallbacks(
+            AudioPlay,
+            AudioPause,
+            AudioResume,
+            AudioFlush,
+            AudioDrain);
+        _visualizerPlayer.EncounteredError += (_, _) =>
+            App.WriteLog("VLC VISUALIZER DECODER REPORTED A MEDIA ERROR.");
 
         App.WriteLog("VLC NATIVE AUDIO OUTPUT ENABLED.");
-        App.WriteLog("VLC GOOM VISUALIZER PLUGIN FOUND: " + goomPlugin);
-        App.WriteLog("LIBVLC MEDIA PLAYER CREATED. VLC owns decoding and audio output.");
+        App.WriteLog("VLC CALLBACK-ONLY CIRCULAR VISUALIZER DECODER READY.");
+        App.WriteLog("LIBVLC MEDIA PLAYER CREATED. Primary player owns system audio output.");
     }
 
-    private void VisualizerView_Loaded(object sender, RoutedEventArgs e)
+    private void AudioPlay(IntPtr data, IntPtr samples, uint count, long pts)
     {
-        if (_mediaPlayer is not null)
-            VisualizerView.MediaPlayer = _mediaPlayer;
+        if (samples == IntPtr.Zero || count == 0)
+            return;
+
+        try
+        {
+            int byteCount = checked((int)count * 2 * sizeof(short));
+            var pcm = new byte[byteCount];
+            Marshal.Copy(samples, pcm, 0, byteCount);
+            _spectrum.PushPcm(pcm, byteCount, 2);
+
+            if (Interlocked.Exchange(ref _visualizerPcmLogged, 1) == 0)
+                App.WriteLog("VLC VISUALIZER PCM CALLBACK ACTIVE.");
+        }
+        catch (Exception ex)
+        {
+            App.WriteLog("VLC VISUALIZER PCM CALLBACK FAILED.", ex);
+        }
     }
+
+    private void AudioPause(IntPtr data, long pts) { }
+
+    private void AudioResume(IntPtr data, long pts) { }
+
+    private void AudioFlush(IntPtr data, long pts)
+    {
+        _spectrum.Reset();
+    }
+
+    private void AudioDrain(IntPtr data) { }
 
     public void OpenFilesFromShell(IEnumerable<string> filePaths)
     {
@@ -248,16 +274,42 @@ public partial class MainWindow : Window
         try
         {
             _mediaPlayer.Stop();
+            _visualizerPlayer?.Stop();
             _currentMedia?.Dispose();
+            _visualizerMedia?.Dispose();
+            _currentMedia = null;
+            _visualizerMedia = null;
+            _spectrum.Reset();
 
-            // VLC's GOOM output is a native visualization video stream.
-            // Do not pass :no-video or replace VLC audio with decoded callbacks.
-            _currentMedia = new Media(_libVlc, Tracks[index].Path, FromType.FromPath);
-            _currentMedia.AddOption(":audio-visual=goom");
-            _currentMedia.AddOption(":no-video-title-show");
+            // The main player uses VLC's native Windows audio output only.
+            _currentMedia = new Media(
+                _libVlc,
+                Tracks[index].Path,
+                FromType.FromPath,
+                ":no-video");
+
+            // A second silent VLC decoder feeds PCM data to the circular UI.
+            try
+            {
+                _visualizerMedia = new Media(
+                    _libVlc,
+                    Tracks[index].Path,
+                    FromType.FromPath,
+                    ":no-video");
+
+                if (_visualizerPlayer is null || !_visualizerPlayer.Play(_visualizerMedia))
+                    App.WriteLog("VLC CIRCULAR VISUALIZER DECODER DID NOT START.");
+            }
+            catch (Exception visualizerException)
+            {
+                App.WriteLog("VLC CIRCULAR VISUALIZER DECODER FAILED TO START.", visualizerException);
+            }
 
             if (!_mediaPlayer.Play(_currentMedia))
+            {
+                _visualizerPlayer?.Stop();
                 throw new InvalidOperationException("VLC could not start this audio file.");
+            }
 
             _currentTrackIndex = index;
             TrackList.SelectedIndex = index;
@@ -299,12 +351,14 @@ public partial class MainWindow : Window
         if (_mediaPlayer.IsPlaying)
         {
             _mediaPlayer.Pause();
+            _visualizerPlayer?.Pause();
             StatusText.Text = "PAUSED";
             PlayPauseButton.Content = "▶";
         }
         else
         {
             _mediaPlayer.Play();
+            _visualizerPlayer?.Play();
             StatusText.Text = "PLAYING FROM YOUR LIBRARY";
             PlayPauseButton.Content = "Ⅱ";
         }
@@ -318,6 +372,8 @@ public partial class MainWindow : Window
         if (_mediaPlayer is not null && _mediaPlayer.Time > 4000)
         {
             _mediaPlayer.Time = 0;
+            if (_visualizerPlayer is not null)
+                _visualizerPlayer.Time = 0;
             return;
         }
 
@@ -343,6 +399,7 @@ public partial class MainWindow : Window
         }
 
         _mediaPlayer?.Stop();
+        _visualizerPlayer?.Stop();
         PlayPauseButton.Content = "▶";
         StatusText.Text = "PLAYLIST FINISHED";
     }
@@ -354,11 +411,7 @@ public partial class MainWindow : Window
 
         bool playing = _mediaPlayer.IsPlaying;
 
-        if (!_voutLogged && _mediaPlayer.VoutCount > 0)
-        {
-            _voutLogged = true;
-            App.WriteLog("VLC VISUALIZER VIDEO OUTPUT ACTIVE. Vout count: " + _mediaPlayer.VoutCount);
-        }
+        Visualizer.UpdateSpectrum(_spectrum.GetLevels(), playing);
 
         long length = Math.Max(0, _mediaPlayer.Length);
         long position = Math.Max(0, _mediaPlayer.Time);
@@ -389,7 +442,11 @@ public partial class MainWindow : Window
     private void SeekSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (_mediaPlayer is not null && _mediaPlayer.Length > 0)
+        {
             _mediaPlayer.Time = (long)SeekSlider.Value;
+            if (_visualizerPlayer is not null)
+                _visualizerPlayer.Time = (long)SeekSlider.Value;
+        }
 
         _isSeeking = false;
     }
@@ -481,8 +538,12 @@ public partial class MainWindow : Window
     private void ClearQueue_Click(object sender, RoutedEventArgs e)
     {
         _mediaPlayer?.Stop();
+        _visualizerPlayer?.Stop();
         _currentMedia?.Dispose();
+        _visualizerMedia?.Dispose();
         _currentMedia = null;
+        _visualizerMedia = null;
+        _spectrum.Reset();
         Tracks.Clear();
         _currentTrackIndex = -1;
         QueueCountText.Text = "0 TRACKS";
@@ -508,7 +569,8 @@ public partial class MainWindow : Window
             {
                 _equalizer = equalizer;
                 _mediaPlayer.SetEqualizer(equalizer);
-            })
+            },
+            rate => _visualizerPlayer?.SetRate(rate))
         {
             Owner = this
         };
@@ -594,7 +656,10 @@ public partial class MainWindow : Window
         if (_mediaPlayer is null || _mediaPlayer.Length <= 0)
             return;
 
-        _mediaPlayer.Time = Math.Clamp(_mediaPlayer.Time + milliseconds, 0, _mediaPlayer.Length);
+        long target = Math.Clamp(_mediaPlayer.Time + milliseconds, 0, _mediaPlayer.Length);
+        _mediaPlayer.Time = target;
+        if (_visualizerPlayer is not null)
+            _visualizerPlayer.Time = target;
     }
 
     private static string FormatTime(long milliseconds)
@@ -626,12 +691,12 @@ public partial class MainWindow : Window
         _uiTimer.Stop();
 
         try { _mediaPlayer?.Stop(); } catch { }
-
-        VisualizerView.MediaPlayer = null;
-        VisualizerView.Dispose();
+        try { _visualizerPlayer?.Stop(); } catch { }
 
         _mediaPlayer?.Dispose();
+        _visualizerPlayer?.Dispose();
         _currentMedia?.Dispose();
+        _visualizerMedia?.Dispose();
         _libVlc?.Dispose();
     }
 }
