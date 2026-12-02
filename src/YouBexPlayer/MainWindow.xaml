@@ -19,6 +19,11 @@
         <SolidColorBrush x:Key="Purple" Color="#C45CFF"/>
         <SolidColorBrush x:Key="Pink" Color="#F04DFF"/>
         <SolidColorBrush x:Key="Muted" Color="#81778F"/>
+        <LinearGradientBrush x:Key="NeonFrameBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#8F3BFF" Offset="0"/>
+            <GradientStop Color="#F342C9" Offset="0.48"/>
+            <GradientStop Color="#30C9EF" Offset="1"/>
+        </LinearGradientBrush>
 
         <Style x:Key="ChromeButton" TargetType="Button">
             <Setter Property="Width" Value="38"/>
@@ -172,7 +177,7 @@
                         <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="YOUBEX PLAYER" Foreground="#F7EEFF"
                                        FontSize="12" FontWeight="Bold"/>
-                            <TextBlock Text="VLC AUDIO ENGINE  ·  AVEE-INSPIRED CIRCULAR VISUALIZER"
+                            <TextBlock Text="VLC AUDIO ENGINE  ·  NEON ENERGY VISUALIZER"
                                        Foreground="#8E7D9D" FontSize="8" Margin="0,3,0,0"/>
                         </StackPanel>
                     </StackPanel>
@@ -303,8 +308,8 @@
                         </Grid.RowDefinitions>
 
                         <Border Grid.Row="0" Margin="26,4,26,13"
-                                Background="#050409" BorderBrush="#382047"
-                                BorderThickness="1" CornerRadius="16">
+                                Background="#03030C" BorderBrush="{StaticResource NeonFrameBrush}"
+                                BorderThickness="1.4" CornerRadius="16" ClipToBounds="True">
                             <local:CircularVisualizer x:Name="Visualizer"
                                                        HorizontalAlignment="Stretch"
                                                        VerticalAlignment="Stretch"/>
@@ -316,7 +321,7 @@
                                        Foreground="#F8F0FF" FontSize="18" FontWeight="SemiBold"
                                        TextAlignment="Center" Margin="0,0,0,5"
                                        TextTrimming="CharacterEllipsis" MaxWidth="560"/>
-                            <TextBlock x:Name="CurrentDetailText" Text="Avee-inspired circular spectrum"
+                            <TextBlock x:Name="CurrentDetailText" Text="Neon plasma ring · Audio reactive"
                                        Foreground="#927DA1" FontSize="10"
                                        TextAlignment="Center"/>
                         </StackPanel>
