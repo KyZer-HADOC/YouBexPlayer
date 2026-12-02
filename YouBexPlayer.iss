@@ -48,7 +48,7 @@ Name: "{autodesktop}\YouBex Player"; Filename: "{app}\{#MyAppExeName}"; WorkingD
 ; Register YouBex Player in Explorer's Open with application list for all supported audio formats.
 Root: HKCU; Subkey: "Software\Classes\Applications\YouBexPlayer.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "YouBex Player"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\Applications\YouBexPlayer.exe\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\YouBexPlayer.exe"
-Root: HKCU; Subkey: "Software\Classes\Applications\YouBexPlayer.exe\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """""{app}\YouBexPlayer.exe"""" """"%1""""""
+Root: HKCU; Subkey: "Software\Classes\Applications\YouBexPlayer.exe\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\YouBexPlayer.exe"" ""%1"""
 Root: HKCU; Subkey: "Software\Classes\Applications\YouBexPlayer.exe\SupportedTypes"; ValueType: string; ValueName: ".mp3"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\Applications\YouBexPlayer.exe\SupportedTypes"; ValueType: string; ValueName: ".flac"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\Applications\YouBexPlayer.exe\SupportedTypes"; ValueType: string; ValueName: ".wav"; ValueData: ""
