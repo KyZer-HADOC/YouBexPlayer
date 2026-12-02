@@ -26,26 +26,26 @@
 
 ## ✨ About
 
-**YouBex Player** is a lightweight-style, music-focused desktop player for Windows. It combines a custom dark YouBex interface, an animated neon plasma-ring visualizer and VLC's native audio engine.
+**YouBex Player** is a lightweight-style, music-focused desktop player for Windows. It combines a custom dark YouBex interface, an animated bass-reactive neon visualizer and VLC's native audio engine.
 
 The main player sends music directly through VLC's native Windows audio output. A separate silent libVLC decoder provides audio samples for the WPF visualizer, so visualizer processing does not replace the main player's sound output.
 
-> **Current stable release: v0.4.2 — Full VLC**
+> **Current stable release: v0.4.3 — Full VLC**
 
 ## ⬇️ Download
 
 | Package | Download | Size |
 |---|---|---:|
-| **Windows Installer** | [YouBexPlayer-Setup-v0.4.2.exe](https://github.com/KyZer-HADOC/YouBexPlayer/releases/download/v0.4.2/YouBexPlayer-Setup-v0.4.2.exe) | ~75 MB |
-| **Portable package** | [YouBexPlayer-v0.4.2-Full-VLC-win-x64.zip](https://github.com/KyZer-HADOC/YouBexPlayer/releases/download/v0.4.2/YouBexPlayer-v0.4.2-Full-VLC-win-x64.zip) | ~150 MB |
+| **Windows Installer** | [YouBexPlayer-Setup-v0.4.3.exe](https://github.com/KyZer-HADOC/YouBexPlayer/releases/download/v0.4.3/YouBexPlayer-Setup-v0.4.3.exe) | ~75 MB |
+| **Portable package** | [YouBexPlayer-v0.4.3-Full-VLC-win-x64.zip](https://github.com/KyZer-HADOC/YouBexPlayer/releases/download/v0.4.3/YouBexPlayer-v0.4.3-Full-VLC-win-x64.zip) | ~150 MB |
 
-[View the full v0.4.2 release and changelog »](https://github.com/KyZer-HADOC/YouBexPlayer/releases/tag/v0.4.2)
+[View the full v0.4.3 release and changelog »](https://github.com/KyZer-HADOC/YouBexPlayer/releases/tag/v0.4.3)
 
 ### Install
 
 1. Download the **Windows Installer** above.
 2. Close any older YouBex Player window.
-3. Run `YouBexPlayer-Setup-v0.4.2.exe` and complete setup.
+3. Run `YouBexPlayer-Setup-v0.4.3.exe` and complete setup.
 4. Launch **YouBex Player** from the Start menu or desktop shortcut.
 
 The installer uses the same application identity and install location as previous versions, so running the new installer upgrades the existing installation.
@@ -60,13 +60,14 @@ Keep the bundled `libvlc` folder and its plugin subfolders beside the app. Do no
 
 ## 🎨 Features
 
-### Neon circular visualizer
+### Bass-reactive neon visualizer
 
-- Audio-reactive neon circular ring around the central logo medallion.
-- Almost-black purple space background with subtle moving nebula glows.
-- Hundreds of small drifting/twinkling particles, a few fine star streaks and orbiting light sparks.
-- Restrained purple/magenta ring glow; no oversized cartoon ribbons, flames or illustrated shapes.
-- Audio-reactive animation driven by a separate silent VLC decoder.
+- Magenta spiky spectrum ring around the YouBex logo disc.
+- Dark stage with drifting/twinkling dust particles and subtle purple lighting.
+- Large soft glowing blobs fly across the stage on detected bass beats.
+- Bass-triggered twin "ear" wings, speed streaks and a subtle camera zoom/rotation kick.
+- Entire visualizer is an original WPF recreation based on the supplied visual reference description; no Avee Player source code, templates or assets are included.
+- Audio-reactive animation driven by the existing silent VLC decoder.
 
 ### Music playback
 
