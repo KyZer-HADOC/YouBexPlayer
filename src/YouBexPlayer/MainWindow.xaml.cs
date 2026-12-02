@@ -484,7 +484,6 @@ public partial class MainWindow : Window
         if (_mediaPlayer is not null)
         {
             _mediaPlayer.Volume = volume;
-            App.WriteLog($"VOLUME SET: {volume}%");
         }
     }
 
