@@ -9,7 +9,7 @@ YouBex Player uses VLC's native Windows audio output for the actual music. A sec
 - Windows x64 desktop app (WPF, .NET 8)
 - Full VLC 3.0.18 x64 runtime and original plugin set
 - VLC-native audio output and codec/demux pipeline
-- A custom Avee-inspired circular spectrum visualizer fed by a silent, callback-only libVLC decoder
+- A video-reference-inspired neon plasma ring visualizer with a central YouBex logo medallion, flowing multicolour light bands and an animated deep-space background; fed by a silent, callback-only libVLC decoder
 - VLC-native master volume (0–200%), wheel-adjustable volume slider, mute, equalizer, audio-track, channel and playback-speed controls
 - Audio output device selection through libVLC when the active VLC audio backend exposes device enumeration
 - Music file picker and drag-and-drop queue
@@ -17,7 +17,7 @@ YouBex Player uses VLC's native Windows audio output for the actual music. A sec
 - MP3 Explorer action: **Play with YouBex Player**
 - MP3, FLAC, WAV, M4A, AAC, OGG, OPUS, WMA, AIFF, APE, MPC, ALAC and WV
 
-The main player uses VLC's native Windows audio output. A separate silent libVLC player decodes the same track into PCM callbacks for the circular spectrum only; those callbacks do not replace the main player's audio output. The interface does not embed a VLC video surface.
+The main player uses VLC's native Windows audio output. A separate silent libVLC player decodes the same track into PCM callbacks for the audio-reactive plasma ribbons only; those callbacks do not replace the main player's audio output. The WPF visualizer recreates the supplied video's dark medallion, glowing irregular rings, sweeping light trails and particle-filled background without embedding a video surface.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ The installer adds **Play with YouBex Player** to the MP3 right-click menu and p
 3. Download the `YouBexPlayer-v0.4.0-full-vlc` artifact.
 4. Extract the complete folder and run `YouBexPlayer.exe`.
 
-The full x64 VLC runtime and its plugins are shipped beside the app. Do not remove the VLC plugin folders; the native audio output and GOOM visualizer both depend on them.
+The full x64 VLC runtime and its plugins are shipped beside the app. Do not remove the VLC plugin folders; native audio output and the silent visualizer decoder both depend on them.
 
 ## Build locally
 
@@ -56,7 +56,7 @@ dotnet publish .\src\YouBexPlayer\YouBexPlayer.csproj -c Release -r win-x64 --se
 
 - **VLC / libVLC** — multimedia engine by the VideoLAN community. This project uses the `VideoLAN.LibVLC.Windows` 3.0.18 package. libVLC is licensed under LGPL-2.1-or-later. [VideoLAN source](https://github.com/videolan/vlc) · [VideoLAN legal information](https://docs.videolan.me/vlc-user/en/support/faq/legalconcerns.html)
 - **LibVLCSharp** — .NET bindings by VideoLAN contributors. [Source](https://code.videolan.org/videolan/LibVLCSharp)
-- **Visualizer design credit:** original YouBex circular-spectrum artwork inspired by Avee Music Player's visualizer style; no Avee source code or artwork is bundled.
+- **Visualizer:** original YouBex WPF drawing based on the video reference supplied for this project. The referenced video is not bundled into the application.
 
 YouBex Player is an independent UI project and is not an official VideoLAN product.
 
