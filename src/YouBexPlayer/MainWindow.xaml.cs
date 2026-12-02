@@ -54,6 +54,11 @@ public partial class MainWindow : Window
         {
             App.WriteLog("MAIN WINDOW LOADED. Initializing bundled VLC audio engine.");
             InitializePlayer();
+            Visualizer.Attach(
+                _spectrum,
+                () => _mediaPlayer?.Time ?? 0L,
+                () => _mediaPlayer?.IsPlaying == true,
+                () => _mediaPlayer?.Rate ?? 1f);
             _playerReady = true;
             StatusText.Text = "READY WHEN YOU ARE";
             _uiTimer.Start();
@@ -190,7 +195,7 @@ public partial class MainWindow : Window
 
     private void AudioFlush(IntPtr data, long pts)
     {
-        _spectrum.Reset();
+        _spectrum.Flush();
     }
 
     private void AudioDrain(IntPtr data) { }
@@ -421,7 +426,10 @@ public partial class MainWindow : Window
         {
             _mediaPlayer.Time = 0;
             if (_visualizerPlayer is not null)
+            {
+                _spectrum.SeekTo(0);
                 _visualizerPlayer.Time = 0;
+            }
             return;
         }
 
@@ -459,8 +467,6 @@ public partial class MainWindow : Window
 
         bool playing = _mediaPlayer.IsPlaying;
 
-        Visualizer.UpdateSpectrum(_spectrum.GetLevels(), playing);
-
         long length = Math.Max(0, _mediaPlayer.Length);
         long position = Math.Max(0, _mediaPlayer.Time);
 
@@ -493,7 +499,10 @@ public partial class MainWindow : Window
         {
             _mediaPlayer.Time = (long)SeekSlider.Value;
             if (_visualizerPlayer is not null)
+            {
+                _spectrum.SeekTo((long)SeekSlider.Value);
                 _visualizerPlayer.Time = (long)SeekSlider.Value;
+            }
         }
 
         _isSeeking = false;
@@ -702,6 +711,12 @@ public partial class MainWindow : Window
             PlayPause_Click(this, new RoutedEventArgs());
         else if (e.Key == Key.M && !control)
             Mute_Click(this, new RoutedEventArgs());
+        else if (e.Key == Key.T && !control)
+            Visualizer.CycleTheme();
+        else if (e.Key == Key.OemOpenBrackets && !control)
+            StatusText.Text = $"VISUAL SYNC {Visualizer.NudgeDelay(-10)} ms";
+        else if (e.Key == Key.OemCloseBrackets && !control)
+            StatusText.Text = $"VISUAL SYNC {Visualizer.NudgeDelay(10)} ms";
         else if (control && e.Key == Key.O)
             OpenFiles_Click(this, new RoutedEventArgs());
         else if (control && e.Key == Key.E)
@@ -736,7 +751,10 @@ public partial class MainWindow : Window
         long target = Math.Clamp(_mediaPlayer.Time + milliseconds, 0, _mediaPlayer.Length);
         _mediaPlayer.Time = target;
         if (_visualizerPlayer is not null)
+        {
+            _spectrum.SeekTo(target);
             _visualizerPlayer.Time = target;
+        }
     }
 
     private static string FormatTime(long milliseconds)
