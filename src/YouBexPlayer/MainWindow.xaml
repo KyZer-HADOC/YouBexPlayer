@@ -398,6 +398,7 @@
                                     ToolTip="Mute (M)" Click="Mute_Click"/>
                             <Slider x:Name="VolumeSlider" Width="115" Minimum="0" Maximum="200"
                                     Value="75" SmallChange="1" LargeChange="5"
+                                    TickFrequency="1" IsSnapToTickEnabled="True"
                                     IsMoveToPointEnabled="True"
                                     VerticalAlignment="Center"
                                     ToolTip="Drag, click or use the mouse wheel · 0–200%"
