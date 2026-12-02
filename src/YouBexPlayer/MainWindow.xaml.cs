@@ -125,7 +125,22 @@ public partial class MainWindow : Window
         _mediaPlayer.EndReached += (_, _) =>
             Dispatcher.BeginInvoke(new Action(PlayNext));
         _mediaPlayer.Playing += (_, _) =>
+        {
             App.WriteLog("VLC NATIVE AUDIO PLAYBACK STARTED.");
+
+            // VLC may not have an audio output yet when the MediaPlayer is
+            // first constructed. Re-apply the selected volume after playback
+            // has actually opened its native audio output.
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_mediaPlayer is null)
+                    return;
+
+                int selectedVolume = Math.Clamp((int)Math.Round(VolumeSlider.Value), 0, 200);
+                _mediaPlayer.Volume = selectedVolume;
+                App.WriteLog($"VLC MASTER VOLUME APPLIED AFTER START: {selectedVolume}%");
+            }));
+        };
         _mediaPlayer.EncounteredError += (_, _) =>
             App.WriteLog("VLC REPORTED A MEDIA PLAYBACK ERROR.");
 
