@@ -62,9 +62,10 @@ Keep the bundled `libvlc` folder and its plugin subfolders beside the app. Do no
 
 ### Neon circular visualizer
 
-- Animated circular plasma rings and flowing, multicolour energy ribbons.
-- Central dark logo medallion with a deep-space style background.
-- Particle effects, coloured glows and moving light trails.
+- Audio-reactive neon circular ring around the central logo medallion.
+- Almost-black purple space background with subtle moving nebula glows.
+- Hundreds of small drifting/twinkling particles, a few fine star streaks and orbiting light sparks.
+- Restrained purple/magenta ring glow; no oversized cartoon ribbons, flames or illustrated shapes.
 - Audio-reactive animation driven by a separate silent VLC decoder.
 
 ### Music playback
@@ -88,7 +89,7 @@ Keep the bundled `libvlc` folder and its plugin subfolders beside the app. Do no
 ### Playlist and library
 
 - Add multiple music files to the queue.
-- Open and save **M3U** playlists.
+- Open **M3U and M3U8** playlists; save **M3U** playlists. Relative paths, local file URIs, UTF-8 playlists and filenames containing spaces are supported.
 - Shuffle playback.
 - Repeat the current track or the full playlist.
 
