@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 
 namespace YouBexPlayer;
 
@@ -11,6 +12,7 @@ public enum RepeatMode
 
 /// <summary>
 /// Music-only playlist helpers shared by the player UI and automated tests.
+/// Supports standard M3U/M3U8 files, relative paths and local file URIs.
 /// </summary>
 public static class PlaylistManager
 {
@@ -22,8 +24,14 @@ public static class PlaylistManager
 
     public static bool IsSupportedAudioFile(string path)
     {
-        return !string.IsNullOrWhiteSpace(path) &&
-               AudioExtensions.Contains(Path.GetExtension(path));
+        if (string.IsNullOrWhiteSpace(path))
+            return false;
+
+        // A few playlist tools write local files as file:///C:/... URIs.
+        if (Uri.TryCreate(path, UriKind.Absolute, out Uri? uri) && uri.IsFile)
+            path = uri.LocalPath;
+
+        return AudioExtensions.Contains(Path.GetExtension(path));
     }
 
     public static int GetNextIndex(
@@ -77,13 +85,20 @@ public static class PlaylistManager
     public static IReadOnlyList<TrackItem> LoadM3u(string playlistPath)
     {
         string fullPlaylistPath = Path.GetFullPath(playlistPath);
+        if (!File.Exists(fullPlaylistPath))
+            throw new FileNotFoundException("The playlist file was not found.", fullPlaylistPath);
+
         string baseDirectory = Path.GetDirectoryName(fullPlaylistPath)
             ?? Directory.GetCurrentDirectory();
 
+        string playlistText = ReadPlaylistText(fullPlaylistPath);
         var result = new List<TrackItem>();
+        var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string? pendingTitle = null;
 
-        foreach (string rawLine in File.ReadLines(fullPlaylistPath))
+        using var reader = new StringReader(playlistText);
+        string? rawLine;
+        while ((rawLine = reader.ReadLine()) is not null)
         {
             string line = rawLine.Trim();
             if (line.Length == 0)
@@ -98,14 +113,17 @@ public static class PlaylistManager
                 continue;
             }
 
+            // Ignore M3U headers, VLC options and other metadata.
             if (line.StartsWith('#'))
                 continue;
 
-            string resolvedPath = Path.IsPathRooted(line)
-                ? Path.GetFullPath(line)
-                : Path.GetFullPath(Path.Combine(baseDirectory, line));
+            if (!TryResolveLocalAudioPath(line, baseDirectory, out string resolvedPath))
+            {
+                pendingTitle = null;
+                continue;
+            }
 
-            if (!File.Exists(resolvedPath) || !IsSupportedAudioFile(resolvedPath))
+            if (!seenPaths.Add(resolvedPath))
             {
                 pendingTitle = null;
                 continue;
@@ -132,6 +150,84 @@ public static class PlaylistManager
         return result;
     }
 
+    private static string ReadPlaylistText(string path)
+    {
+        byte[] bytes = File.ReadAllBytes(path);
+
+        // Let StreamReader recognise UTF-8, UTF-16 and UTF-32 BOMs. For older
+        // no-BOM M3U files, try strict UTF-8 and fall back to Latin-1 so an
+        // ANSI-encoded Windows filename does not become a replacement char.
+        using var stream = new MemoryStream(bytes, writable: false);
+        using var reader = new StreamReader(
+            stream,
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
+            detectEncodingFromByteOrderMarks: true);
+
+        try
+        {
+            return reader.ReadToEnd();
+        }
+        catch (DecoderFallbackException)
+        {
+            return Encoding.Latin1.GetString(bytes);
+        }
+    }
+
+    private static bool TryResolveLocalAudioPath(
+        string entry,
+        string baseDirectory,
+        out string resolvedPath)
+    {
+        resolvedPath = string.Empty;
+        string value = entry.Trim();
+
+        // Some playlist exporters wrap paths in quotes.
+        if (value.Length >= 2 &&
+            ((value[0] == '"' && value[^1] == '"') ||
+             (value[0] == '\'' && value[^1] == '\'')))
+        {
+            value = value[1..^1].Trim();
+        }
+
+        if (value.Length == 0)
+            return false;
+
+        try
+        {
+            if (value.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!Uri.TryCreate(value, UriKind.Absolute, out Uri? fileUri) || !fileUri.IsFile)
+                    return false;
+
+                resolvedPath = Path.GetFullPath(fileUri.LocalPath);
+            }
+            else
+            {
+                // M3U exporters commonly URL-escape spaces and non-ASCII
+                // characters even when the entry is a local relative path.
+                value = Uri.UnescapeDataString(value);
+
+                // Check rooted paths before Uri parsing: "C:\..." can look
+                // like a URI with a one-letter scheme on Windows.
+                resolvedPath = Path.IsPathRooted(value)
+                    ? Path.GetFullPath(value)
+                    : Path.GetFullPath(Path.Combine(baseDirectory, value));
+            }
+
+            return File.Exists(resolvedPath) && IsSupportedAudioFile(resolvedPath);
+        }
+        catch (Exception ex) when (
+            ex is ArgumentException ||
+            ex is NotSupportedException ||
+            ex is PathTooLongException ||
+            ex is UriFormatException ||
+            ex is IOException)
+        {
+            resolvedPath = string.Empty;
+            return false;
+        }
+    }
+
     public static void SaveM3u(string playlistPath, IEnumerable<TrackItem> tracks)
     {
         string fullPlaylistPath = Path.GetFullPath(playlistPath);
@@ -143,7 +239,7 @@ public static class PlaylistManager
 
         foreach (TrackItem track in tracks)
         {
-            if (!IsSupportedAudioFile(track.Path))
+            if (!IsSupportedAudioFile(track.Path) || !File.Exists(track.Path))
                 continue;
 
             lines.Add($"#EXTINF:-1,{track.Title}");
@@ -152,6 +248,6 @@ public static class PlaylistManager
             lines.Add(relativePath);
         }
 
-        File.WriteAllLines(fullPlaylistPath, lines, new System.Text.UTF8Encoding(false));
+        File.WriteAllLines(fullPlaylistPath, lines, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
     }
 }
