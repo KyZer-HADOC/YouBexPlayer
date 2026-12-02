@@ -30,22 +30,22 @@
 
 The main player sends music directly through VLC's native Windows audio output. A separate silent libVLC decoder provides audio samples for the WPF visualizer, so visualizer processing does not replace the main player's sound output.
 
-> **Current stable release: v0.4.1 — Full VLC**
+> **Current stable release: v0.4.2 — Full VLC**
 
 ## ⬇️ Download
 
 | Package | Download | Size |
 |---|---|---:|
-| **Windows Installer** | [YouBexPlayer-Setup-v0.4.1.exe](https://github.com/KyZer-HADOC/YouBexPlayer/releases/download/v0.4.1/YouBexPlayer-Setup-v0.4.1.exe) | ~75 MB |
-| **Portable package** | [YouBexPlayer-v0.4.1-Full-VLC-win-x64.zip](https://github.com/KyZer-HADOC/YouBexPlayer/releases/download/v0.4.1/YouBexPlayer-v0.4.1-Full-VLC-win-x64.zip) | ~150 MB |
+| **Windows Installer** | [YouBexPlayer-Setup-v0.4.2.exe](https://github.com/KyZer-HADOC/YouBexPlayer/releases/download/v0.4.2/YouBexPlayer-Setup-v0.4.2.exe) | ~75 MB |
+| **Portable package** | [YouBexPlayer-v0.4.2-Full-VLC-win-x64.zip](https://github.com/KyZer-HADOC/YouBexPlayer/releases/download/v0.4.2/YouBexPlayer-v0.4.2-Full-VLC-win-x64.zip) | ~150 MB |
 
-[View the full v0.4.1 release and changelog »](https://github.com/KyZer-HADOC/YouBexPlayer/releases/tag/v0.4.1)
+[View the full v0.4.2 release and changelog »](https://github.com/KyZer-HADOC/YouBexPlayer/releases/tag/v0.4.2)
 
 ### Install
 
 1. Download the **Windows Installer** above.
 2. Close any older YouBex Player window.
-3. Run `YouBexPlayer-Setup-v0.4.1.exe` and complete setup.
+3. Run `YouBexPlayer-Setup-v0.4.2.exe` and complete setup.
 4. Launch **YouBex Player** from the Start menu or desktop shortcut.
 
 The installer uses the same application identity and install location as previous versions, so running the new installer upgrades the existing installation.
