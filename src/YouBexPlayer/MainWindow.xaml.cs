@@ -269,14 +269,29 @@ public partial class MainWindow : Window
             StatusText.Text = "NO NEW SUPPORTED SONGS";
     }
 
-    private void TrackList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    private void TrackList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (TrackList.SelectedItem is TrackItem track)
+        if (e.ChangedButton != MouseButton.Left ||
+            e.OriginalSource is not DependencyObject source)
         {
-            int index = Tracks.IndexOf(track);
-            if (index >= 0)
-                PlayTrack(index);
+            return;
         }
+
+        // Resolve the row under the pointer instead of relying on
+        // SelectionChanged, which also fires for programmatic selection.
+        if (ItemsControl.ContainerFromElement(TrackList, source) is not ListBoxItem row ||
+            row.DataContext is not TrackItem track)
+        {
+            return;
+        }
+
+        int index = Tracks.IndexOf(track);
+        if (index < 0)
+            return;
+
+        TrackList.SelectedItem = track;
+        PlayTrack(index);
+        e.Handled = true;
     }
 
     private void PlayTrack(int index)
