@@ -14,6 +14,7 @@ YouBex Player uses VLC's native Windows audio output for the actual music. A sec
 - Audio output device selection through libVLC when the active VLC audio backend exposes device enumeration
 - Music file picker and drag-and-drop queue
 - M3U playlist open/save, shuffle, repeat playlist and repeat track
+- Windows Explorer **Open with → YouBex Player** registration for every supported music format
 - MP3 Explorer action: **Play with YouBex Player**
 - MP3, FLAC, WAV, M4A, AAC, OGG, OPUS, WMA, AIFF, APE, MPC, ALAC and WV
 
@@ -26,13 +27,13 @@ The main player uses VLC's native Windows audio output. A separate silent libVLC
 
 ## Windows shell integration
 
-The installer adds **Play with YouBex Player** to the MP3 right-click menu and passes the selected file to the player. Startup diagnostics are written to `%LOCALAPPDATA%\YouBexPlayer\startup.log`.
+The installer registers **YouBex Player** in Windows **Open with** for MP3, FLAC, WAV, M4A, AAC, OGG, OPUS, WMA, AIFF, APE, MPC, ALAC and WV. It also keeps the direct **Play with YouBex Player** MP3 context-menu action. Selected files are passed to the app when opened from Explorer. Startup diagnostics are written to `%LOCALAPPDATA%\YouBexPlayer\startup.log`.
 
 ## Get a Windows build
 
 1. Open the repository's **Actions** tab.
 2. Open the latest successful **Build YouBex Player — Full VLC runtime** run.
-3. Download the `YouBexPlayer-v0.4.0-full-vlc` artifact.
+3. Download the `YouBexPlayer-v0.4.1-full-vlc` artifact.
 4. Extract the complete folder and run `YouBexPlayer.exe`.
 
 The full x64 VLC runtime and its plugins are shipped beside the app. Do not remove the VLC plugin folders; native audio output and the silent visualizer decoder both depend on them.
