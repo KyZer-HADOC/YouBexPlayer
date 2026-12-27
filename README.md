@@ -30,22 +30,22 @@
 
 The main player sends music directly through VLC's native Windows audio output. A separate silent libVLC decoder provides audio samples for the WPF visualizer, so visualizer processing does not replace the main player's sound output.
 
-> **Current stable release: v0.4.4 — Full VLC**
+> **Current stable release: v0.4.5 — Full VLC**
 
 ## ⬇️ Download
 
 | Package | Download | Size |
 |---|---|---:|
-| **Windows Installer** | [YouBexPlayer-Setup-v0.4.4.exe](https://github.com/KyZer-HADOC/YouBexPlayer/releases/download/v0.4.4/YouBexPlayer-Setup-v0.4.4.exe) | ~75 MB |
-| **Portable package** | [YouBexPlayer-v0.4.4-Full-VLC-win-x64.zip](https://github.com/KyZer-HADOC/YouBexPlayer/releases/download/v0.4.4/YouBexPlayer-v0.4.4-Full-VLC-win-x64.zip) | ~150 MB |
+| **Windows Installer** | [YouBexPlayer-Setup-v0.4.5.exe](https://github.com/KyZer-HADOC/YouBexPlayer/releases/download/v0.4.5/YouBexPlayer-Setup-v0.4.5.exe) | ~75 MB |
+| **Portable package** | [YouBexPlayer-v0.4.5-Full-VLC-win-x64.zip](https://github.com/KyZer-HADOC/YouBexPlayer/releases/download/v0.4.5/YouBexPlayer-v0.4.5-Full-VLC-win-x64.zip) | ~150 MB |
 
-[View the full v0.4.4 release and changelog »](https://github.com/KyZer-HADOC/YouBexPlayer/releases/tag/v0.4.4)
+[View the full v0.4.5 release and changelog »](https://github.com/KyZer-HADOC/YouBexPlayer/releases/tag/v0.4.5)
 
 ### Install
 
 1. Download the **Windows Installer** above.
 2. Close any older YouBex Player window.
-3. Run `YouBexPlayer-Setup-v0.4.4.exe` and complete setup.
+3. Run `YouBexPlayer-Setup-v0.4.5.exe` and complete setup.
 4. Launch **YouBex Player** from the Start menu or desktop shortcut.
 
 The installer uses the same application identity and install location as previous versions, so running the new installer upgrades the existing installation.
@@ -57,6 +57,15 @@ The installer uses the same application identity and install location as previou
 3. Run `YouBexPlayer.exe` from that folder.
 
 Keep the bundled `libvlc` folder and its plugin subfolders beside the app. Do not remove or move them; VLC playback and visualizer decoding depend on those files.
+
+## 💎 KyZer Gems Promo
+
+YouBex Player includes a native **💎 PROMO** button in the music toolbar.
+
+- **Promo code:** `YouBex-9845`
+- **Reward:** **300 Gems**
+
+Choose **Copy Code** in the app, then open the [KyZer Gems Shop](https://kyzerhadoc.netlify.app/shop.html), sign in to your KyZer account and redeem the code. Promo codes can be redeemed once per account.
 
 ## 🎨 Features
 

@@ -1,6 +1,7 @@
 using LibVLCSharp.Shared;
 using Microsoft.Win32;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -12,6 +13,10 @@ namespace YouBexPlayer;
 
 public partial class MainWindow : Window
 {
+    private const string PromoCode = "YouBex-9845";
+    private const int PromoGemAmount = 300;
+    private const string GemsShopUrl = "https://kyzerhadoc.netlify.app/shop.html";
+
     private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".mp3", ".flac", ".wav", ".m4a", ".aac", ".ogg", ".opus",
@@ -638,6 +643,208 @@ public partial class MainWindow : Window
         MiniTitleText.Text = "Nothing playing";
         PlayPauseButton.Content = "▶";
         StatusText.Text = "QUEUE CLEARED";
+    }
+
+    private void Promo_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Window
+        {
+            Title = "YouBex Player Gems Promo",
+            Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStyle = WindowStyle.None,
+            ResizeMode = ResizeMode.NoResize,
+            AllowsTransparency = true,
+            Background = System.Windows.Media.Brushes.Transparent,
+            ShowInTaskbar = false,
+            SizeToContent = SizeToContent.WidthAndHeight
+        };
+
+        var statusText = new TextBlock
+        {
+            Text = "Sign in to your KyZer account on the Gems Shop before redeeming.",
+            Foreground = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(151, 132, 166)),
+            FontSize = 10,
+            TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Center,
+            Margin = new Thickness(0, 16, 0, 0)
+        };
+
+        var header = new Grid { Margin = new Thickness(0, 0, 0, 18) };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var heading = new StackPanel();
+        heading.Children.Add(new TextBlock
+        {
+            Text = "KYZER GEMS REWARD",
+            Foreground = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(226, 153, 255)),
+            FontSize = 9,
+            FontWeight = FontWeights.Bold
+        });
+        heading.Children.Add(new TextBlock
+        {
+            Text = "YouBex Player Promo",
+            Foreground = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(250, 242, 255)),
+            FontSize = 20,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 5, 0, 0)
+        });
+        header.Children.Add(heading);
+
+        var closeButton = new Button
+        {
+            Content = "×",
+            Width = 30,
+            Height = 30,
+            FontSize = 18,
+            Foreground = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(194, 178, 207)),
+            Background = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(35, 25, 45)),
+            BorderBrush = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(69, 48, 86)),
+            BorderThickness = new Thickness(1),
+            Cursor = Cursors.Hand,
+            VerticalAlignment = VerticalAlignment.Top
+        };
+        closeButton.Click += (_, _) => dialog.Close();
+        Grid.SetColumn(closeButton, 1);
+        header.Children.Add(closeButton);
+
+        var codePanel = new Border
+        {
+            Background = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(28, 17, 39)),
+            BorderBrush = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(128, 59, 164)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(18, 15, 18, 15),
+            Child = new StackPanel()
+        };
+        var codeStack = (StackPanel)codePanel.Child;
+        codeStack.Children.Add(new TextBlock
+        {
+            Text = "YOUR PROMO CODE",
+            Foreground = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(143, 125, 157)),
+            FontSize = 8,
+            FontWeight = FontWeights.Bold,
+            HorizontalAlignment = HorizontalAlignment.Center
+        });
+        codeStack.Children.Add(new TextBlock
+        {
+            Text = PromoCode,
+            Foreground = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(255, 231, 255)),
+            FontSize = 24,
+            FontWeight = FontWeights.Bold,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 8, 0, 0)
+        });
+        codeStack.Children.Add(new TextBlock
+        {
+            Text = $"{PromoGemAmount} GEMS",
+            Foreground = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(228, 126, 255)),
+            FontSize = 11,
+            FontWeight = FontWeights.Bold,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 7, 0, 0)
+        });
+
+        var copyButton = CreatePromoDialogButton(
+            "COPY CODE",
+            System.Windows.Media.Color.FromRgb(143, 59, 195),
+            System.Windows.Media.Color.FromRgb(196, 92, 255));
+        copyButton.Click += (_, _) =>
+        {
+            try
+            {
+                Clipboard.SetText(PromoCode);
+                statusText.Text = "PROMO CODE COPIED — READY TO REDEEM";
+            }
+            catch (Exception ex)
+            {
+                App.WriteLog("PROMO CODE COPY FAILED", ex);
+                statusText.Text = "Could not copy the code. Please select and copy it manually.";
+            }
+        };
+
+        var redeemButton = CreatePromoDialogButton(
+            "REDEEM GEMS",
+            System.Windows.Media.Color.FromRgb(43, 28, 57),
+            System.Windows.Media.Color.FromRgb(104, 59, 132));
+        redeemButton.Margin = new Thickness(0);
+        redeemButton.Click += (_, _) =>
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(GemsShopUrl) { UseShellExecute = true });
+                statusText.Text = "GEMS SHOP OPENED — SIGN IN BEFORE REDEEMING";
+            }
+            catch (Exception ex)
+            {
+                App.WriteLog("GEMS SHOP OPEN FAILED", ex);
+                statusText.Text = "Could not open the Gems Shop. Please open it in your browser.";
+            }
+        };
+
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 17, 0, 0)
+        };
+        actions.Children.Add(copyButton);
+        actions.Children.Add(redeemButton);
+
+        var content = new StackPanel { Width = 390 };
+        content.Children.Add(header);
+        content.Children.Add(codePanel);
+        content.Children.Add(actions);
+        content.Children.Add(statusText);
+
+        dialog.Content = new Border
+        {
+            Background = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(16, 11, 22)),
+            BorderBrush = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(91, 48, 117)),
+            BorderThickness = new Thickness(1.2),
+            CornerRadius = new CornerRadius(18),
+            Padding = new Thickness(25),
+            Child = content
+        };
+
+        dialog.ShowDialog();
+    }
+
+    private static Button CreatePromoDialogButton(
+        string label,
+        System.Windows.Media.Color background,
+        System.Windows.Media.Color border)
+    {
+        return new Button
+        {
+            Content = label,
+            MinWidth = 145,
+            Padding = new Thickness(15, 11, 15, 11),
+            Margin = new Thickness(0, 0, 9, 0),
+            Background = new System.Windows.Media.SolidColorBrush(background),
+            Foreground = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromRgb(255, 250, 255)),
+            BorderBrush = new System.Windows.Media.SolidColorBrush(border),
+            BorderThickness = new Thickness(1),
+            FontSize = 9,
+            FontWeight = FontWeights.Bold,
+            Cursor = Cursors.Hand,
+            FocusVisualStyle = null
+        };
     }
 
     private void AudioSettings_Click(object sender, RoutedEventArgs e)
