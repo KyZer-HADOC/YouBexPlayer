@@ -153,7 +153,7 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: YouBexPlayer-v0.4.1-full-vlc
+          name: YouBexPlayer-v0.4.5-full-vlc
           path: publish/
           if-no-files-found: error
           retention-days: 30

@@ -197,6 +197,7 @@
                         <Button Content="OPEN PLAYLIST" Style="{StaticResource ToolButton}" Click="OpenPlaylist_Click"/>
                         <Button Content="SAVE PLAYLIST" Style="{StaticResource ToolButton}" Click="SavePlaylist_Click"/>
                         <Button Content="AUDIO SETTINGS" Style="{StaticResource ToolButton}" Click="AudioSettings_Click"/>
+                        <Button Content="💎 PROMO" Style="{StaticResource ToolButton}" Click="Promo_Click"/>
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="SPACE  PLAY / PAUSE     ← →  SEEK     CTRL + E  AUDIO"
                                Foreground="#695C77" FontSize="8" VerticalAlignment="Center"

@@ -781,6 +781,11 @@ public partial class MainWindow : Window
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
+    private void Promo_Click(object sender, RoutedEventArgs e)
+    {
+        new PromoWindow(this).ShowDialog();
+    }
+
     private void Window_Closed(object? sender, EventArgs e)
     {
         _uiTimer.Stop();
